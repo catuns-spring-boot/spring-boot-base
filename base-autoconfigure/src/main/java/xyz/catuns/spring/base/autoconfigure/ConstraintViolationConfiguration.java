@@ -1,6 +1,5 @@
 package xyz.catuns.spring.base.autoconfigure;
 
-import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -43,7 +42,7 @@ import java.util.List;
 
 @AutoConfiguration
 @EnableConfigurationProperties(ConstraintViolationProperties.class)
-@ConditionalOnClass({DataIntegrityViolationException.class, ConstraintViolationException.class})
+@ConditionalOnClass(DataIntegrityViolationException.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)  // Only for servlet web apps
 @ConditionalOnProperty(prefix = "app.exception.constraint", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class ConstraintViolationConfiguration {
@@ -54,7 +53,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnPostgreSQL
     @ConditionalOnMissingBean(name = "postgresqlUniqueStrategy")
     public PostgreSQLUniqueStrategy postgresqlUniqueStrategy() {
-        log.info("Registering PostgreSQL unique constraint strategy");
+        log.debug("Registering PostgreSQL unique constraint strategy");
         return new PostgreSQLUniqueStrategy();
     }
 
@@ -62,7 +61,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnPostgreSQL
     @ConditionalOnMissingBean(name = "postgresqlForeignKeyStrategy")
     public PostgreSQLForeignKeyStrategy postgresqlForeignKeyStrategy() {
-        log.info("Registering PostgreSQL foreign key strategy");
+        log.debug("Registering PostgreSQL foreign key strategy");
         return new PostgreSQLForeignKeyStrategy();
     }
 
@@ -70,7 +69,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnPostgreSQL
     @ConditionalOnMissingBean(name = "postgresqlNotNullStrategy")
     public PostgreSQLNotNullStrategy postgresqlNotNullStrategy() {
-        log.info("Registering PostgreSQL not-null strategy");
+        log.debug("Registering PostgreSQL not-null strategy");
         return new PostgreSQLNotNullStrategy();
     }
 
@@ -78,7 +77,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnPostgreSQL
     @ConditionalOnMissingBean(name = "postgresqlCheckStrategy")
     public PostgreSQLCheckStrategy postgresqlCheckStrategy() {
-        log.info("Registering PostgreSQL check constraint strategy");
+        log.debug("Registering PostgreSQL check constraint strategy");
         return new PostgreSQLCheckStrategy();
     }
 
@@ -87,7 +86,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnOracle
     @ConditionalOnMissingBean(name = "oracleUniqueStrategy")
     public OracleUniqueStrategy oracleUniqueStrategy() {
-        log.info("Registering Oracle unique constraint strategy");
+        log.debug("Registering Oracle unique constraint strategy");
         return new OracleUniqueStrategy();
     }
 
@@ -95,7 +94,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnOracle
     @ConditionalOnMissingBean(name = "oracleForeignKeyStrategy")
     public OracleForeignKeyStrategy oracleForeignKeyStrategy() {
-        log.info("Registering Oracle foreign key strategy");
+        log.debug("Registering Oracle foreign key strategy");
         return new OracleForeignKeyStrategy();
     }
 
@@ -103,7 +102,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnOracle
     @ConditionalOnMissingBean(name = "oracleNotNullStrategy")
     public OracleNotNullStrategy oracleNotNullStrategy() {
-        log.info("Registering Oracle not-null strategy");
+        log.debug("Registering Oracle not-null strategy");
         return new OracleNotNullStrategy();
     }
 
@@ -111,7 +110,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnOracle
     @ConditionalOnMissingBean(name = "oracleCheckStrategy")
     public OracleCheckStrategy oracleCheckStrategy() {
-        log.info("Registering Oracle check constraint strategy");
+        log.debug("Registering Oracle check constraint strategy");
         return new OracleCheckStrategy();
     }
 
@@ -120,7 +119,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnMySQL
     @ConditionalOnMissingBean(name = "mysqlDuplicateEntryStrategy")
     public MySQLDuplicateEntryStrategy mysqlDuplicateEntryStrategy() {
-        log.info("Registering MySQL duplicate entry strategy");
+        log.debug("Registering MySQL duplicate entry strategy");
         return new MySQLDuplicateEntryStrategy();
     }
 
@@ -128,7 +127,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnMySQL
     @ConditionalOnMissingBean(name = "mysqlForeignKeyStrategy")
     public MySQLForeignKeyStrategy mysqlForeignKeyStrategy() {
-        log.info("Registering MySQL foreign key strategy");
+        log.debug("Registering MySQL foreign key strategy");
         return new MySQLForeignKeyStrategy();
     }
 
@@ -136,7 +135,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnMySQL
     @ConditionalOnMissingBean(name = "mysqlNotNullStrategy")
     public MySQLNotNullStrategy mysqlNotNullStrategy() {
-        log.info("Registering MySQL not-null strategy");
+        log.debug("Registering MySQL not-null strategy");
         return new MySQLNotNullStrategy();
     }
 
@@ -145,7 +144,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnMariaDB
     @ConditionalOnMissingBean(name = "mariaDBUniqueStrategy")
     public MariaDBUniqueStrategy mariaDBUniqueStrategy() {
-        log.info("Registering MariaDB unique constraint strategy");
+        log.debug("Registering MariaDB unique constraint strategy");
         return new MariaDBUniqueStrategy();
     }
 
@@ -154,7 +153,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnSQLServer
     @ConditionalOnMissingBean(name = "sqlServerUniqueStrategy")
     public SQLServerUniqueStrategy sqlServerUniqueStrategy() {
-        log.info("Registering SQL Server unique constraint strategy");
+        log.debug("Registering SQL Server unique constraint strategy");
         return new SQLServerUniqueStrategy();
     }
 
@@ -162,7 +161,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnSQLServer
     @ConditionalOnMissingBean(name = "sqlServerForeignKeyStrategy")
     public SQLServerForeignKeyStrategy sqlServerForeignKeyStrategy() {
-        log.info("Registering SQL Server foreign key strategy");
+        log.debug("Registering SQL Server foreign key strategy");
         return new SQLServerForeignKeyStrategy();
     }
 
@@ -170,7 +169,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnSQLServer
     @ConditionalOnMissingBean(name = "sqlServerNotNullStrategy")
     public SQLServerNotNullStrategy sqlServerNotNullStrategy() {
-        log.info("Registering SQL Server not-null strategy");
+        log.debug("Registering SQL Server not-null strategy");
         return new SQLServerNotNullStrategy();
     }
 
@@ -179,7 +178,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnH2
     @ConditionalOnMissingBean(name = "h2UniqueStrategy")
     public H2UniqueStrategy h2UniqueStrategy() {
-        log.info("Registering H2 unique constraint strategy");
+        log.debug("Registering H2 unique constraint strategy");
         return new H2UniqueStrategy();
     }
 
@@ -187,7 +186,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnH2
     @ConditionalOnMissingBean(name = "h2ForeignKeyStrategy")
     public H2ForeignKeyStrategy h2ForeignKeyStrategy() {
-        log.info("Registering H2 foreign key strategy");
+        log.debug("Registering H2 foreign key strategy");
         return new H2ForeignKeyStrategy();
     }
 
@@ -195,7 +194,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnH2
     @ConditionalOnMissingBean(name = "h2NotNullStrategy")
     public H2NotNullStrategy h2NotNullStrategy() {
-        log.info("Registering H2 not-null strategy");
+        log.debug("Registering H2 not-null strategy");
         return new H2NotNullStrategy();
     }
 
@@ -203,7 +202,7 @@ public class ConstraintViolationConfiguration {
     @Bean
     @ConditionalOnMissingBean(GenericStrategy.class)
     public GenericStrategy genericStrategy() {
-        log.info("Registering generic fallback strategy");
+        log.debug("Registering generic fallback strategy");
         return new GenericStrategy();
     }
 
@@ -220,7 +219,7 @@ public class ConstraintViolationConfiguration {
         allStrategies.remove(genericStrategy);
         allStrategies.add(genericStrategy);
 
-        log.info("Constraint Violation Parser initialized with {} strategies", allStrategies.size());
+        log.debug("Constraint Violation Parser initialized with {} strategies", allStrategies.size());
 
         return new ConstraintViolationParser(allStrategies);
     }
@@ -232,7 +231,7 @@ public class ConstraintViolationConfiguration {
             ConstraintViolationParser parser,
             ConstraintViolationMetadata properties
     ) {
-        log.info("Registering Global Data Integrity Exception Handler");
+        log.debug("Registering Global Data Integrity Exception Handler");
         return new GlobalDataIntegrityExceptionHandler(parser, properties);
     }
 }

@@ -4,7 +4,10 @@ import xyz.catuns.spring.base.constraint.parser.ConstraintViolationInfo;
 import xyz.catuns.spring.base.constraint.strategy.base.BaseConstraintStrategy;
 
 /**
- * H2: Unique index or primary key violation: "PUBLIC.UK_USERS_EMAIL ON PUBLIC.USERS(EMAIL) VALUES ('test@example.com', 1)"
+ * H2 2.x: Unique index or primary key violation:
+ * "PUBLIC.UK_USERS_EMAIL_INDEX_4 ON PUBLIC.USERS(EMAIL NULLS FIRST) VALUES ( /* 1 *&#47; 'test@example.com' )"
+ * <p>
+ * Primary key: "PRIMARY KEY ON PUBLIC.USERS(ID) ( /* key:1 *&#47; 1, 'test@example.com')"
  */
 public class H2UniqueStrategy extends BaseConstraintStrategy {
 
@@ -15,12 +18,23 @@ public class H2UniqueStrategy extends BaseConstraintStrategy {
 
     @Override
     public ConstraintViolationInfo parse(String message) {
-        String constraint = extractBetween(message, "\"", "\"");
-        String field = null;
+        // The quoted part carries the rejected value, so only the index name is reported as the constraint
+        String detail = extractBetween(message, "\"", "\"");
 
-        if (constraint != null && constraint.contains("(")) {
-            field = extractBetween(constraint, "(", ")");
-        }
+        String index = detail != null && detail.contains(" ON ")
+                ? detail.substring(0, detail.indexOf(" ON "))
+                : null;
+        String constraint = index != null ? index.substring(index.lastIndexOf('.') + 1) : null;
+
+        // First indexed column, without H2 2.x ordering keywords (NULLS FIRST, ASC, DESC)
+        String columns = detail != null ? extractBetween(detail, "(", ")") : null;
+        String field = columns != null && !columns.isBlank()
+                ? columns.split(",")[0].trim().split("\\s+")[0]
+                : null;
+
+        String value = detail != null
+                ? extractWithRegex(detail, "VALUES \\( /\\* \\d+ \\*/ '?(.*?)'? \\)$")
+                : null;
 
         String userMessage = field != null
                 ? String.format("A record with this %s already exists", formatFieldName(field))
@@ -30,10 +44,8 @@ public class H2UniqueStrategy extends BaseConstraintStrategy {
                 "UNIQUE_VIOLATION",
                 constraint,
                 field,
-                null,
+                value,
                 userMessage
         );
     }
 }
-
-

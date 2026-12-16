@@ -47,11 +47,14 @@ mvn clean install -pl base-starter   # Build base-starter (includes all dependen
 ### Deployment (to Maven Central)
 Releases are automated with release-please; don't deploy releases by hand.
 - Use conventional commits (`fix:`, `feat:`, `feat!:`/`BREAKING CHANGE:`); they decide the next version.
-- Every push to `main` publishes a SNAPSHOT (patch after the last release) and updates the
-  `chore(release): publish X` PR. Merging that PR tags `vX`, creates the GitHub release and publishes X.
+- Every push to `main` publishes a SNAPSHOT and updates the `chore(release): publish X` PR.
+  Merging that PR tags `vX`, creates the GitHub release and publishes X; that merge itself
+  publishes no snapshot.
 - Force a version with a `Release-As: X.Y.Z` commit footer. Retry a failed publish with
   Actions -> Maven Central Publish -> Run workflow (version input).
-- `.mvn/maven.config` holds the local/default `revision`; CI overrides it with `-Drevision`.
+- Snapshot version: the `revision` in `.mvn/maven.config` when it is ahead of the last release,
+  otherwise the patch after the last release. To start a new line (e.g. the Spring Boot 4
+  migration), set `-Drevision=2.0.0-SNAPSHOT` there once; snapshots stay on it until 2.0.0 ships.
 ```bash
 mvn clean deploy -P release          # What CI runs: sign and publish to Maven Central
 ```
@@ -141,6 +144,7 @@ app:
   exception:
     enabled: true                    # Enable/disable exception handler
     includeStackTrace: false         # Include stack trace in response
+    includeMessage: false            # Include the exception message in 500 responses (dev only)
     includeCause: false              # Include root cause exception
     includeBindingErrors: true       # Include validation binding errors
     logExceptions: true              # Log exceptions to SLF4J
@@ -157,7 +161,6 @@ app:
       fieldNameStrategy: TITLE_CASE  # Can be TITLE_CASE, CAMEL_CASE, or ORIGINAL
 ```
 
-**Note**: There is a typo in some configuration properties where `exception` is spelled `exeption`. Be aware when searching or modifying config-related code.
 
 ## Key Classes and Packages
 
@@ -221,7 +224,7 @@ The project uses `flatten-maven-plugin` to flatten POM files for distribution:
 
 ## Notable Implementation Details
 
-1. **Database Detection**: Uses Spring Boot's `DatabaseDriver` detection mechanism wrapped in custom conditions
+1. **Database Detection**: `OnDatabaseCondition` matches on `spring.datasource.url` or the JDBC driver on the classpath; it never touches the `DataSource` (no connection at startup)
 2. **Regex Parsing**: Each database strategy uses regex to extract constraint name/field from error messages (database-specific)
 3. **Field Name Strategies**: Converts database field names to readable formats (snake_case → Title Case)
 4. **Fallback Behavior**: Generic strategy used when specific database strategy doesn't match
@@ -230,4 +233,3 @@ The project uses `flatten-maven-plugin` to flatten POM files for distribution:
 ## Deprecations and TODOs
 
 - `exposeTechnicalDetails` property in `ConstraintViolationProperties` marked for removal in 2.0.0
-- Watch for configuration property typo: `app.exeption` (missing 'c') vs correct `app.exception`

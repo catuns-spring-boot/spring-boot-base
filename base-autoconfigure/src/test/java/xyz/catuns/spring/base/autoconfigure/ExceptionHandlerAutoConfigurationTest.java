@@ -1,6 +1,5 @@
 package xyz.catuns.spring.base.autoconfigure;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -44,27 +43,20 @@ class ExceptionHandlerAutoConfigurationTest {
                         .isSameAs(context.getBean("customHandler")));
     }
 
-    /** The misspelled prefix is what binds today; keep it working (deprecated) when the typo is fixed. */
     @Test
-    void legacyMisspelledPrefixBinds() {
-        runner.withPropertyValues("app.exeption.include-stack-trace=true", "app.exeption.log-exceptions=false")
-                .run(context -> {
-                    ExceptionHandlerMetadata properties = context.getBean(ExceptionHandlerMetadata.class);
-                    assertThat(properties.isIncludeStackTrace()).isTrue();
-                    assertThat(properties.isLogExceptions()).isFalse();
-                });
-    }
-
-    @Test
-    @Disabled("Known issue: ExceptionHandlerProperties binds to 'app.exeption', so the documented "
-            + "'app.exception.*' settings are ignored (only app.exception.enabled works)")
-    void documentedPrefixBinds() {
+    void bindsAppExceptionPrefix() {
         runner.withPropertyValues("app.exception.include-stack-trace=true", "app.exception.include-cause=true")
                 .run(context -> {
                     ExceptionHandlerMetadata properties = context.getBean(ExceptionHandlerMetadata.class);
                     assertThat(properties.isIncludeStackTrace()).isTrue();
                     assertThat(properties.isIncludeCause()).isTrue();
                 });
+    }
+
+    @Test
+    void bindsIncludeMessage() {
+        runner.withPropertyValues("app.exception.include-message=true")
+                .run(context -> assertThat(context.getBean(ExceptionHandlerMetadata.class).isIncludeMessage()).isTrue());
     }
 
     @Configuration(proxyBeanMethods = false)

@@ -2,12 +2,12 @@ package xyz.catuns.spring.base.exception.handler;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,10 +26,12 @@ import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
 
 import java.util.function.Consumer;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -55,6 +57,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/boom")
         void boom() {
             throw new IllegalStateException("db password is hunter2", new RuntimeException("root cause"));
+        }
+
+        @GetMapping("/denied")
+        void denied() {
+            throw new AccessDeniedException("no");
         }
 
         @GetMapping("/status")
@@ -118,6 +125,7 @@ class GlobalExceptionHandlerTest {
         mockMvc().perform(get("/boom"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.title").value("IllegalStateException"))
+                .andExpect(jsonPath("$.detail").value(GlobalExceptionHandler.INTERNAL_ERROR_DETAIL))
                 .andExpect(jsonPath("$.instance").value("/boom"))
                 .andExpect(jsonPath("$.timestamp").exists())
                 .andExpect(jsonPath("$.stackTrace").doesNotExist())
@@ -135,18 +143,37 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @Disabled("Known issue: the catch-all @ExceptionHandler(Exception.class) turns Spring's own "
-            + "ErrorResponse exceptions (ResponseStatusException, 404/405/415, unreadable body) into 500")
     void frameworkErrorResponsesKeepTheirStatus() throws Exception {
         MockMvc mockMvc = mockMvc();
-        mockMvc.perform(get("/status")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/users")).andExpect(status().isMethodNotAllowed());
+        mockMvc.perform(get("/status"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("gone"))
+                .andExpect(jsonPath("$.instance").value("/status"));
+        mockMvc.perform(get("/users"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string("Allow", "POST"));
         mockMvc.perform(post("/users").contentType(MediaType.APPLICATION_JSON).content("{not json"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+        mockMvc.perform(post("/users").contentType(MediaType.TEXT_PLAIN).content("x"))
+                .andExpect(status().isUnsupportedMediaType());
     }
 
     @Test
-    @Disabled("Known issue: the 500 response echoes the exception message to the client")
+    void messageOnlyWhenEnabled() throws Exception {
+        mockMvc(p -> p.setIncludeMessage(true)).perform(get("/boom"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.detail").value("db password is hunter2"));
+    }
+
+    /** Left to Spring Security's filter chain, which answers 401/403. */
+    @Test
+    void securityExceptionsAreNotHandled() {
+        assertThatThrownBy(() -> mockMvc().perform(get("/denied")))
+                .rootCause().isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
     void internalErrorsDoNotLeakTheExceptionMessage() throws Exception {
         mockMvc().perform(get("/boom"))
                 .andExpect(status().isInternalServerError())
