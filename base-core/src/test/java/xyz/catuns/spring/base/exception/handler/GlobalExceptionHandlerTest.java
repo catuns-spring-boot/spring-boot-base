@@ -22,7 +22,6 @@ import xyz.catuns.spring.base.exception.controller.ControllerException;
 import xyz.catuns.spring.base.exception.controller.ForbiddenException;
 import xyz.catuns.spring.base.exception.controller.NotFoundException;
 import xyz.catuns.spring.base.exception.controller.UnauthorizedException;
-import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
 
 import java.util.function.Consumer;
 
@@ -74,11 +73,26 @@ class GlobalExceptionHandlerTest {
         }
     }
 
-    private MockMvc mockMvc(Consumer<ExceptionHandlerMetadata> customizer) {
-        ExceptionHandlerMetadata properties = new ExceptionHandlerMetadata();
-        customizer.accept(properties);
+    /** The defaults of base.exception.* */
+    static final class Settings implements ExceptionHandlerSettings {
+        boolean includeStackTrace;
+        boolean includeMessage;
+        boolean includeCause;
+        boolean includeBindingErrors = true;
+        boolean logExceptions = true;
+
+        public boolean includeStackTrace() { return includeStackTrace; }
+        public boolean includeMessage() { return includeMessage; }
+        public boolean includeCause() { return includeCause; }
+        public boolean includeBindingErrors() { return includeBindingErrors; }
+        public boolean logExceptions() { return logExceptions; }
+    }
+
+    private MockMvc mockMvc(Consumer<Settings> customizer) {
+        Settings settings = new Settings();
+        customizer.accept(settings);
         return MockMvcBuilders.standaloneSetup(new TestController())
-                .setControllerAdvice(new GlobalExceptionHandler(properties))
+                .setControllerAdvice(new GlobalExceptionHandler(settings))
                 .build();
     }
 
@@ -114,7 +128,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void validationErrorsCanBeHidden() throws Exception {
-        mockMvc(p -> p.setIncludeBindingErrors(false))
+        mockMvc(p -> p.includeBindingErrors = false)
                 .perform(post("/users").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors").doesNotExist());
@@ -135,8 +149,8 @@ class GlobalExceptionHandlerTest {
     @Test
     void stackTraceAndCauseOnlyWhenEnabled() throws Exception {
         mockMvc(p -> {
-            p.setIncludeStackTrace(true);
-            p.setIncludeCause(true);
+            p.includeStackTrace = true;
+            p.includeCause = true;
         }).perform(get("/boom"))
                 .andExpect(jsonPath("$.stackTrace").isArray())
                 .andExpect(jsonPath("$.cause").value("root cause"));
@@ -161,7 +175,7 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void messageOnlyWhenEnabled() throws Exception {
-        mockMvc(p -> p.setIncludeMessage(true)).perform(get("/boom"))
+        mockMvc(p -> p.includeMessage = true).perform(get("/boom"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.detail").value("db password is hunter2"));
     }

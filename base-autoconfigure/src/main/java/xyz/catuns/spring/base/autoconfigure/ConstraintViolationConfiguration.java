@@ -15,7 +15,6 @@ import xyz.catuns.spring.base.autoconfigure.properties.ConstraintViolationProper
 import xyz.catuns.spring.base.constraint.handler.GlobalDataIntegrityExceptionHandler;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationParser;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationStrategy;
-import xyz.catuns.spring.base.constraint.properties.ConstraintViolationMetadata;
 import xyz.catuns.spring.base.constraint.strategy.generic.GenericStrategy;
 import xyz.catuns.spring.base.constraint.strategy.h2.H2ForeignKeyStrategy;
 import xyz.catuns.spring.base.constraint.strategy.h2.H2NotNullStrategy;
@@ -44,7 +43,7 @@ import java.util.List;
 @EnableConfigurationProperties(ConstraintViolationProperties.class)
 @ConditionalOnClass(DataIntegrityViolationException.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)  // Only for servlet web apps
-@ConditionalOnProperty(prefix = "app.exception.constraint", name = "enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(prefix = ConstraintViolationProperties.PREFIX, name = "enabled", havingValue = "true", matchIfMissing = true)
 public class ConstraintViolationConfiguration {
 
     private static final Logger log = LoggerFactory.getLogger(ConstraintViolationConfiguration.class);
@@ -229,7 +228,7 @@ public class ConstraintViolationConfiguration {
     @ConditionalOnMissingBean
     public GlobalDataIntegrityExceptionHandler globalDataIntegrityExceptionHandler(
             ConstraintViolationParser parser,
-            ConstraintViolationMetadata properties
+            ConstraintViolationProperties properties
     ) {
         log.debug("Registering Global Data Integrity Exception Handler");
         return new GlobalDataIntegrityExceptionHandler(parser, properties);

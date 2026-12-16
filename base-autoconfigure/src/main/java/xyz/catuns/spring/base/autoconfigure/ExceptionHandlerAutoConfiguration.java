@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import xyz.catuns.spring.base.autoconfigure.properties.ExceptionHandlerProperties;
 import xyz.catuns.spring.base.exception.handler.GlobalExceptionHandler;
-import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
 
 
 /**
@@ -40,7 +39,7 @@ public class ExceptionHandlerAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public GlobalExceptionHandler baseGlobalExceptionHandler(ExceptionHandlerMetadata properties) {
+    public GlobalExceptionHandler baseGlobalExceptionHandler(ExceptionHandlerProperties properties) {
         log.debug("Registering Global Exception Handler");
         return new GlobalExceptionHandler(properties);
     }
