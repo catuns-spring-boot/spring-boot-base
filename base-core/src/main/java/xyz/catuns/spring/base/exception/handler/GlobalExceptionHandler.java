@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import xyz.catuns.spring.base.exception.controller.ControllerException;
-import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
 
 import java.net.URI;
 import java.time.Instant;
@@ -47,10 +46,10 @@ public class GlobalExceptionHandler {
             "org.springframework.security.access.AccessDeniedException",
             "org.springframework.security.core.AuthenticationException");
 
-    private final ExceptionHandlerMetadata properties;
+    private final ExceptionHandlerSettings settings;
 
-    public GlobalExceptionHandler(ExceptionHandlerMetadata properties) {
-        this.properties = properties;
+    public GlobalExceptionHandler(ExceptionHandlerSettings settings) {
+        this.settings = settings;
     }
 
     /** Spring MVC's own mapping of its standard exceptions (404, 405, 415, unreadable body, ...). */
@@ -71,20 +70,20 @@ public class GlobalExceptionHandler {
             return standard;
         }
 
-        if (properties.isLogExceptions()) {
+        if (settings.logExceptions()) {
             log.error("[{}] {} [path {}]", e.getClass().getSimpleName(), e.getMessage(), request.getRequestURI(), e);
         }
 
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
                 HttpStatus.INTERNAL_SERVER_ERROR,
-                properties.isIncludeMessage() ? e.getMessage() : INTERNAL_ERROR_DETAIL
+                settings.includeMessage() ? e.getMessage() : INTERNAL_ERROR_DETAIL
         );
 
         problemDetail.setInstance(URI.create(request.getRequestURI()));
         problemDetail.setProperty("timestamp", Instant.now());
         problemDetail.setTitle(e.getClass().getSimpleName());
 
-        if (properties.isIncludeStackTrace()) {
+        if (settings.includeStackTrace()) {
             problemDetail.setProperty("stackTrace",
                     Arrays.stream(e.getStackTrace())
                             .limit(10)
@@ -93,7 +92,7 @@ public class GlobalExceptionHandler {
             );
         }
 
-        if (properties.isIncludeCause() && e.getCause() != null) {
+        if (settings.includeCause() && e.getCause() != null) {
             problemDetail.setProperty("cause", e.getCause().getMessage());
         }
 
@@ -107,7 +106,7 @@ public class GlobalExceptionHandler {
             ControllerException e,
             HttpServletRequest request
     ) {
-        if (properties.isLogExceptions()) {
+        if (settings.logExceptions()) {
             log.warn("Controller exception at {}: {}", request.getRequestURI(), e.getMessage());
         }
 
@@ -125,14 +124,14 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
 
-        if (properties.isLogExceptions()) {
+        if (settings.logExceptions()) {
             log.warn("Validation failed at {}", request.getRequestURI());
         }
 
         ProblemDetail problemDetail = ex.getBody();
         problemDetail.setInstance(URI.create(request.getRequestURI()));
 
-        if (properties.isIncludeBindingErrors()) {
+        if (settings.includeBindingErrors()) {
             Map<String, String> errors = new HashMap<>();
             ex.getBindingResult().getFieldErrors().forEach(error ->
                     errors.put(error.getField(), error.getDefaultMessage())
@@ -159,7 +158,7 @@ public class GlobalExceptionHandler {
             return null;
         }
 
-        if (properties.isLogExceptions()) {
+        if (settings.logExceptions()) {
             log.warn("[{}] {} [path {}]", e.getClass().getSimpleName(), e.getMessage(), request.getRequestURI());
         }
 

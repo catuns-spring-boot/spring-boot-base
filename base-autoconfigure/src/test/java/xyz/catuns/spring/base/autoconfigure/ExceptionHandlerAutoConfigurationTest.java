@@ -6,21 +6,29 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import xyz.catuns.spring.base.autoconfigure.properties.ExceptionHandlerProperties;
 import xyz.catuns.spring.base.exception.handler.GlobalExceptionHandler;
-import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ExceptionHandlerAutoConfigurationTest {
 
+    static final ExceptionHandlerProperties DEFAULTS =
+            new ExceptionHandlerProperties(true, false, false, false, true, true);
+
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(BaseAutoConfiguration.class, ExceptionHandlerAutoConfiguration.class));
+            .withConfiguration(AutoConfigurations.of(ExceptionHandlerAutoConfiguration.class));
 
     @Test
     void registersHandlerInServletWebApplication() {
         runner.run(context -> assertThat(context)
                 .hasSingleBean(GlobalExceptionHandler.class)
-                .hasSingleBean(ExceptionHandlerMetadata.class));
+                .hasSingleBean(ExceptionHandlerProperties.class));
+    }
+
+    @Test
+    void defaults() {
+        runner.run(context -> assertThat(context.getBean(ExceptionHandlerProperties.class)).isEqualTo(DEFAULTS));
     }
 
     @Test
@@ -32,7 +40,7 @@ class ExceptionHandlerAutoConfigurationTest {
 
     @Test
     void canBeDisabled() {
-        runner.withPropertyValues("app.exception.enabled=false")
+        runner.withPropertyValues("base.exception.enabled=false")
                 .run(context -> assertThat(context).doesNotHaveBean(GlobalExceptionHandler.class));
     }
 
@@ -44,26 +52,25 @@ class ExceptionHandlerAutoConfigurationTest {
     }
 
     @Test
-    void bindsAppExceptionPrefix() {
-        runner.withPropertyValues("app.exception.include-stack-trace=true", "app.exception.include-cause=true")
-                .run(context -> {
-                    ExceptionHandlerMetadata properties = context.getBean(ExceptionHandlerMetadata.class);
-                    assertThat(properties.isIncludeStackTrace()).isTrue();
-                    assertThat(properties.isIncludeCause()).isTrue();
-                });
+    void bindsBaseExceptionPrefix() {
+        runner.withPropertyValues("base.exception.include-stack-trace=true", "base.exception.include-cause=true",
+                        "base.exception.include-message=true", "base.exception.include-binding-errors=false",
+                        "base.exception.log-exceptions=false")
+                .run(context -> assertThat(context.getBean(ExceptionHandlerProperties.class))
+                        .isEqualTo(new ExceptionHandlerProperties(true, true, true, true, false, false)));
     }
 
     @Test
-    void bindsIncludeMessage() {
-        runner.withPropertyValues("app.exception.include-message=true")
-                .run(context -> assertThat(context.getBean(ExceptionHandlerMetadata.class).isIncludeMessage()).isTrue());
+    void ignoresTheOldAppPrefix() {
+        runner.withPropertyValues("app.exception.enabled=false", "app.exception.include-message=true")
+                .run(context -> assertThat(context.getBean(ExceptionHandlerProperties.class)).isEqualTo(DEFAULTS));
     }
 
     @Configuration(proxyBeanMethods = false)
     static class CustomHandlerConfiguration {
         @Bean
         GlobalExceptionHandler customHandler() {
-            return new GlobalExceptionHandler(new ExceptionHandlerMetadata());
+            return new GlobalExceptionHandler(DEFAULTS);
         }
     }
 }

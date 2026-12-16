@@ -7,7 +7,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationParser;
-import xyz.catuns.spring.base.constraint.properties.ConstraintViolationMetadata;
 import xyz.catuns.spring.base.constraint.strategy.generic.GenericStrategy;
 import xyz.catuns.spring.base.constraint.strategy.postgresql.PostgreSQLUniqueStrategy;
 
@@ -42,7 +41,12 @@ class GlobalDataIntegrityExceptionHandlerTest {
         }
     }
 
-    private MockMvc mockMvc(ConstraintViolationMetadata properties) {
+    /** includeRejectedValues and statusCode, as base.exception.constraint.* would bind them */
+    record Settings(boolean includeRejectedValues, int statusCode) implements ConstraintViolationSettings {
+        static final Settings DEFAULTS = new Settings(false, 409);
+    }
+
+    private MockMvc mockMvc(ConstraintViolationSettings properties) {
         ConstraintViolationParser parser = new ConstraintViolationParser(
                 List.of(new PostgreSQLUniqueStrategy(), new GenericStrategy()));
         return MockMvcBuilders.standaloneSetup(new FailingController())
@@ -52,7 +56,7 @@ class GlobalDataIntegrityExceptionHandlerTest {
 
     @Test
     void uniqueViolationReturnsConflictProblemDetail() throws Exception {
-        mockMvc(new ConstraintViolationMetadata()).perform(get("/unique"))
+        mockMvc(Settings.DEFAULTS).perform(get("/unique"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.title").value("Data Integrity Violation"))
                 .andExpect(jsonPath("$.detail").value("A record with this Email already exists"))
@@ -67,8 +71,7 @@ class GlobalDataIntegrityExceptionHandlerTest {
 
     @Test
     void rejectedValueOnlyWhenEnabled() throws Exception {
-        ConstraintViolationMetadata properties = new ConstraintViolationMetadata();
-        properties.setIncludeRejectedValues(true);
+        Settings properties = new Settings(true, 409);
 
         mockMvc(properties).perform(get("/unique"))
                 .andExpect(jsonPath("$.rejectedValue").value("test@example.com"));
@@ -76,8 +79,7 @@ class GlobalDataIntegrityExceptionHandlerTest {
 
     @Test
     void configuredStatusCodeIsUsed() throws Exception {
-        ConstraintViolationMetadata properties = new ConstraintViolationMetadata();
-        properties.setStatusCode(422);
+        Settings properties = new Settings(false, 422);
 
         mockMvc(properties).perform(get("/unique"))
                 .andExpect(status().isUnprocessableEntity())
@@ -86,14 +88,14 @@ class GlobalDataIntegrityExceptionHandlerTest {
 
     @Test
     void rawSqlIntegrityExceptionIsHandled() throws Exception {
-        mockMvc(new ConstraintViolationMetadata()).perform(get("/sql"))
+        mockMvc(Settings.DEFAULTS).perform(get("/sql"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.violationType").value("UNIQUE_VIOLATION"));
     }
 
     @Test
     void unrecognisedViolationFallsBackToGenericMessage() throws Exception {
-        mockMvc(new ConstraintViolationMetadata()).perform(get("/unknown"))
+        mockMvc(Settings.DEFAULTS).perform(get("/unknown"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.violationType").value("DATA_INTEGRITY_VIOLATION"))
                 .andExpect(jsonPath("$.detail").value("Data integrity constraint violated. Please check your input data."))

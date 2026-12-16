@@ -4,12 +4,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import xyz.catuns.spring.base.constraint.properties.ConstraintViolationMetadata;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationInfo;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationParser;
 
@@ -33,12 +32,12 @@ public class GlobalDataIntegrityExceptionHandler {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalDataIntegrityExceptionHandler.class);
 
     private final ConstraintViolationParser parser;
-    private final ConstraintViolationMetadata properties;
+    private final ConstraintViolationSettings settings;
 
     public GlobalDataIntegrityExceptionHandler(ConstraintViolationParser parser,
-                                               ConstraintViolationMetadata properties) {
+                                               ConstraintViolationSettings settings) {
         this.parser = parser;
-        this.properties = properties;
+        this.settings = settings;
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -53,7 +52,7 @@ public class GlobalDataIntegrityExceptionHandler {
 
         ConstraintViolationInfo violationInfo = parser.parse(rootCause);
 
-        HttpStatus status = HttpStatus.valueOf(properties.getStatusCode());
+        HttpStatusCode status = HttpStatusCode.valueOf(settings.statusCode());
 
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
                 status,
@@ -74,7 +73,7 @@ public class GlobalDataIntegrityExceptionHandler {
         }
 
         // Include rejected values if configured
-        if (properties.isIncludeRejectedValues() && violationInfo.getValue() != null) {
+        if (settings.includeRejectedValues() && violationInfo.getValue() != null) {
             problemDetail.setProperty("rejectedValue", violationInfo.getValue());
         }
 

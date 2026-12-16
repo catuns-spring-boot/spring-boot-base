@@ -71,7 +71,7 @@ mvn clean deploy -P release          # What CI runs: sign and publish to Maven C
 ```
 spring-boot-base (root, pom packaging)
 ├── base-dependencies           [BOM for dependency management]
-├── base-core                   [Core exceptions and properties]
+├── base-core                   [Core exceptions and the global exception handler]
 ├── base-constraint             [Database constraint violation parsing]
 ├── base-autoconfigure          [Spring Boot auto-configuration]
 ├── base-starter                [Convenience starter aggregating autoconfigure + core]
@@ -89,7 +89,7 @@ spring-boot-base (root, pom packaging)
 **base-core**
 - Core exception hierarchy: `ControllerException` and subclasses (`BadRequestException`, `NotFoundException`, `UnauthorizedException`, `ForbiddenException`)
 - Global exception handler with `@RestControllerAdvice` for handling generic exceptions and validation errors
-- Configuration properties and metadata classes for exception handling
+- `ExceptionHandlerSettings`: what the handler reads; the auto-configured properties record implements it
 
 **base-constraint**
 - Strategy-based constraint violation parser supporting 6 databases
@@ -103,7 +103,7 @@ spring-boot-base (root, pom packaging)
   - Whether servlet web context exists
   - Feature enablement via properties
 - Registers 15+ database-specific constraint violation strategies, exception handlers, and parsers
-- Configuration properties: `app.exception.*` and `app.exception.constraint.*`
+- Configuration properties: `base.exception.*`, `base.exception.constraint.*`, `base.openapi.*`, `base.kafka.*`
 
 **base-starter**
 - Aggregator starter bringing together `base-autoconfigure` and `base-core`
@@ -135,13 +135,21 @@ The constraint violation handling uses the **Strategy Pattern** extensively:
 Auto-configuration uses:
 - **Meta-annotations** for database detection without runtime reflection overhead
 - **Conditional beans** to register only necessary database-specific strategies
-- **Configuration properties** with prefix `app.exception` and `app.exception.constraint`
+- **Configuration properties** under `base.*`; `app.*` is left to the application
 - **AutoConfiguration.imports** in META-INF for Spring Boot discovery
 
-The configuration hierarchy:
-- `BaseConfigurationProperties` (base, prefix: "app")
-- `ExceptionHandlerProperties` extends metadata + adds Spring annotations
-- `ConstraintViolationProperties` extends metadata + adds Spring annotations
+Configuration properties:
+- Live only in `base-autoconfigure` (`xyz.catuns.spring.base.autoconfigure.properties`), one record per
+  feature, bound through the constructor; `@DefaultValue` for defaults that are not false/0/null.
+- Documented with `@param` tags on the record: the configuration processor turns them into the
+  descriptions IDEs show. Keep every property documented.
+- Validated in the record's compact constructor (no `@Validated`, which would need a Bean
+  Validation implementation at runtime): a bad value fails startup with a clear message.
+- The handlers in `base-core`/`base-constraint` depend on small settings interfaces
+  (`ExceptionHandlerSettings`, `ConstraintViolationSettings`) that the records implement, so those
+  modules never depend on `base-autoconfigure`.
+- Optional integrations (springdoc, spring-kafka) are `optional` dependencies of `base-autoconfigure`,
+  guarded by `@ConditionalOnClass` and backed off with `@ConditionalOnMissingBean`.
 
 ### Exception Handling Flow
 
@@ -153,27 +161,51 @@ The configuration hierarchy:
 
 ## Configuration Properties
 
-### Exception Handler (`app.exception.*`)
+### Exception Handler (`base.exception.*`)
 ```yaml
-app:
+base:
   exception:
     enabled: true                    # Enable/disable exception handler
-    includeStackTrace: false         # Include stack trace in response
-    includeMessage: false            # Include the exception message in 500 responses (dev only)
-    includeCause: false              # Include root cause exception
-    includeBindingErrors: true       # Include validation binding errors
-    logExceptions: true              # Log exceptions to SLF4J
+    include-stack-trace: false       # Include stack trace in 500 responses (dev only)
+    include-message: false           # Include the exception message in 500 responses (dev only)
+    include-cause: false             # Include the cause's message in 500 responses (dev only)
+    include-binding-errors: true     # Include validation field errors
+    log-exceptions: true             # Log handled exceptions
 ```
 
-### Constraint Violation Handler (`app.exception.constraint.*`)
+### Constraint Violation Handler (`base.exception.constraint.*`)
 ```yaml
-app:
+base:
   exception:
     constraint:
       enabled: true                  # Enable/disable constraint handler
-      statusCode: 409                # HTTP status (409 Conflict, 400 Bad Request, or 422 Unprocessable Entity)
-      includeRejectedValues: false   # Don't expose sensitive data in responses
+      status-code: 409               # 4xx or 5xx: 409 Conflict, 400 Bad Request, 422 Unprocessable Content
+      include-rejected-values: false # Don't expose sensitive data in responses
 ```
+
+### OpenAPI (`base.openapi.*`, when springdoc is present)
+```yaml
+base:
+  openapi:
+    title: Orders API                # Defaults to spring.application.name
+    version: "@project.version@"
+    description: Order management
+    contact: { name: Team, email: team@example.com, url: https://example.com }
+```
+Builds the `OpenAPI` bean springdoc uses; defining your own `OpenAPI` bean replaces it.
+
+### Kafka topics (`base.kafka.*`, when spring-kafka is present)
+```yaml
+base:
+  kafka:
+    topics:                          # key -> topic name; inject KafkaTopicProperties, call topic("orders")
+      orders: shop.orders.v1
+    partitions: 1                    # >= 1
+    replicas: 1                      # >= 1
+    configs:
+      retention.ms: 604800000
+```
+Each topic is created on startup through Spring Kafka's `KafkaAdmin`.
 
 
 ## Key Classes and Packages
@@ -192,9 +224,11 @@ app:
 - `xyz.catuns.spring.base.constraint.handler.GlobalDataIntegrityExceptionHandler` - REST advice
 
 ### Auto-Configuration (base-autoconfigure)
-- `xyz.catuns.spring.base.autoconfigure.BaseAutoConfiguration` - main auto-config
 - `xyz.catuns.spring.base.autoconfigure.ExceptionHandlerAutoConfiguration` - exception handler setup
 - `xyz.catuns.spring.base.autoconfigure.ConstraintViolationConfiguration` - constraint handling setup
+- `xyz.catuns.spring.base.autoconfigure.OpenApiAutoConfiguration` - springdoc `OpenAPI` bean from `base.openapi.*`
+- `xyz.catuns.spring.base.autoconfigure.KafkaTopicsAutoConfiguration` - topics from `base.kafka.*`
+- `xyz.catuns.spring.base.autoconfigure.properties.*` - the property records
 - `xyz.catuns.spring.base.autoconfigure.condition.OnDatabaseCondition` - base for database detection
 
 ## Development Notes

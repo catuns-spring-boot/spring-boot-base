@@ -14,11 +14,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import xyz.catuns.spring.base.constraint.handler.GlobalDataIntegrityExceptionHandler;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationParser;
-import xyz.catuns.spring.base.constraint.properties.ConstraintViolationMetadata;
+import xyz.catuns.spring.base.autoconfigure.properties.ConstraintViolationProperties;
 import xyz.catuns.spring.base.constraint.strategy.generic.GenericStrategy;
 import xyz.catuns.spring.base.constraint.strategy.h2.H2UniqueStrategy;
 import xyz.catuns.spring.base.exception.handler.GlobalExceptionHandler;
-import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -33,7 +32,7 @@ class ExceptionHandlerOrderingTest {
     private final WebApplicationContextRunner runner = new WebApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(
                     JacksonAutoConfiguration.class, HttpMessageConvertersAutoConfiguration.class,
-                    WebMvcAutoConfiguration.class, BaseAutoConfiguration.class,
+                    WebMvcAutoConfiguration.class,
                     ExceptionHandlerAutoConfiguration.class, ConstraintViolationConfiguration.class))
             .withUserConfiguration(FailingController.class);
 
@@ -59,11 +58,11 @@ class ExceptionHandlerOrderingTest {
                         HttpMessageConvertersAutoConfiguration.class, WebMvcAutoConfiguration.class))
                 .withUserConfiguration(FailingController.class)
                 .withBean("catchAll", GlobalExceptionHandler.class,
-                        () -> new GlobalExceptionHandler(new ExceptionHandlerMetadata()))
+                        () -> new GlobalExceptionHandler(ExceptionHandlerAutoConfigurationTest.DEFAULTS))
                 .withBean("dataIntegrity", GlobalDataIntegrityExceptionHandler.class,
                         () -> new GlobalDataIntegrityExceptionHandler(
                                 new ConstraintViolationParser(List.of(new H2UniqueStrategy(), new GenericStrategy())),
-                                new ConstraintViolationMetadata()))
+                                new ConstraintViolationProperties(true, false, 409)))
                 .run(context -> MockMvcBuilders.webAppContextSetup(context).build()
                         .perform(get("/duplicate"))
                         .andExpect(status().isConflict()));

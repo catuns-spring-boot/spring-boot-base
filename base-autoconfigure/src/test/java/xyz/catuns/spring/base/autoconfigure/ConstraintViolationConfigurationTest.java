@@ -16,7 +16,7 @@ import xyz.catuns.spring.base.constraint.handler.GlobalDataIntegrityExceptionHan
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationInfo;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationParser;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationStrategy;
-import xyz.catuns.spring.base.constraint.properties.ConstraintViolationMetadata;
+import xyz.catuns.spring.base.autoconfigure.properties.ConstraintViolationProperties;
 import xyz.catuns.spring.base.constraint.strategy.generic.GenericStrategy;
 import xyz.catuns.spring.base.constraint.strategy.h2.H2UniqueStrategy;
 import xyz.catuns.spring.base.constraint.strategy.postgresql.PostgreSQLUniqueStrategy;
@@ -42,7 +42,7 @@ class ConstraintViolationConfigurationTest {
                 .hasSingleBean(H2UniqueStrategy.class)
                 .doesNotHaveBean(PostgreSQLUniqueStrategy.class)
                 .hasSingleBean(GlobalDataIntegrityExceptionHandler.class)
-                .hasSingleBean(ConstraintViolationMetadata.class));
+                .hasSingleBean(ConstraintViolationProperties.class));
     }
 
     @ParameterizedTest
@@ -71,18 +71,39 @@ class ConstraintViolationConfigurationTest {
 
     @Test
     void bindsProperties() {
-        runner.withPropertyValues("app.exception.constraint.status-code=422",
-                        "app.exception.constraint.include-rejected-values=true")
+        runner.withPropertyValues("base.exception.constraint.status-code=422",
+                        "base.exception.constraint.include-rejected-values=true")
                 .run(context -> {
-                    ConstraintViolationMetadata properties = context.getBean(ConstraintViolationMetadata.class);
-                    assertThat(properties.getStatusCode()).isEqualTo(422);
-                    assertThat(properties.isIncludeRejectedValues()).isTrue();
+                    ConstraintViolationProperties properties = context.getBean(ConstraintViolationProperties.class);
+                    assertThat(properties.statusCode()).isEqualTo(422);
+                    assertThat(properties.includeRejectedValues()).isTrue();
                 });
     }
 
     @Test
+    void defaults() {
+        runner.run(context -> assertThat(context.getBean(ConstraintViolationProperties.class))
+                .isEqualTo(new ConstraintViolationProperties(true, false, 409)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"200", "302", "600", "-1"})
+    void rejectsStatusCodesThatAreNotErrors(String code) {
+        runner.withPropertyValues("base.exception.constraint.status-code=" + code)
+                .run(context -> assertThat(context).hasFailed()
+                        .getFailure().rootCause().hasMessageContaining("status-code must be a 4xx or 5xx code"));
+    }
+
+    @Test
+    void ignoresTheOldAppPrefix() {
+        runner.withPropertyValues("app.exception.constraint.status-code=422")
+                .run(context -> assertThat(context.getBean(ConstraintViolationProperties.class).statusCode())
+                        .isEqualTo(409));
+    }
+
+    @Test
     void canBeDisabled() {
-        runner.withPropertyValues("app.exception.constraint.enabled=false")
+        runner.withPropertyValues("base.exception.constraint.enabled=false")
                 .run(context -> assertThat(context)
                         .doesNotHaveBean(ConstraintViolationParser.class)
                         .doesNotHaveBean(GlobalDataIntegrityExceptionHandler.class));

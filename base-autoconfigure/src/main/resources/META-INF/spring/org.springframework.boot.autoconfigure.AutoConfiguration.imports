@@ -1,3 +1,4 @@
-xyz.catuns.spring.base.autoconfigure.BaseAutoConfiguration
 xyz.catuns.spring.base.autoconfigure.ExceptionHandlerAutoConfiguration
 xyz.catuns.spring.base.autoconfigure.ConstraintViolationConfiguration
+xyz.catuns.spring.base.autoconfigure.OpenApiAutoConfiguration
+xyz.catuns.spring.base.autoconfigure.KafkaTopicsAutoConfiguration
