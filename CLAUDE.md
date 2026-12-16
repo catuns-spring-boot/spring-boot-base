@@ -31,6 +31,13 @@ mvn checkstyle:check                 # Run checkstyle verification
 mvn spotbugs:check                   # Run static analysis (if configured)
 ```
 
+### No application.yaml in the library
+
+Don't ship `application.yaml`/`application.properties` in a library jar: Boot only reads the first
+`classpath:application.yaml`, so it applies to some applications and not others. Defaults belong in
+the generated application (start.spring.io) or, if they must come from the library, in a
+lowest-precedence `EnvironmentPostProcessor`.
+
 ### No Lombok in the library
 
 The library modules don't use Lombok: write constructors and getters/setters by hand.
