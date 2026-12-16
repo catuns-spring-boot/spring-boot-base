@@ -14,7 +14,8 @@ public @interface ConditionalOnSQLServer {
     class SQLServerCondition extends OnDatabaseCondition {
         @Override
         protected List<String> getDatabaseIdentifiers() {
-            return List.of("microsoft sql server", "sql server");
+            return List.of("microsoft sql server", "sql server",
+                    "sqlserver");
         }
 
         @Override

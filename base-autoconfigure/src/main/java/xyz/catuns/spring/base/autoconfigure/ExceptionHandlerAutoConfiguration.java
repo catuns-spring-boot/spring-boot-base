@@ -11,6 +11,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import xyz.catuns.spring.base.autoconfigure.properties.ExceptionHandlerProperties;
 import xyz.catuns.spring.base.exception.handler.GlobalExceptionHandler;
 import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
@@ -19,16 +20,16 @@ import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
 /**
  * Auto-configuration for exception handling.
  * Only activates when:
- * - Spring Web is on the classpath
- * - Application is a web application
+ * - Spring MVC is on the classpath
+ * - Application is a servlet web application
  * - Property is enabled (default: true)
  */
 @AutoConfiguration
 @EnableConfigurationProperties(ExceptionHandlerProperties.class)
-@ConditionalOnClass({RestControllerAdvice.class, ProblemDetail.class})  // Only if Spring Web present
+@ConditionalOnClass({RestControllerAdvice.class, ProblemDetail.class, ResponseEntityExceptionHandler.class})
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)  // Only for servlet web apps
 @ConditionalOnProperty(
-        prefix = "app.exception",
+        prefix = ExceptionHandlerProperties.PREFIX,
         name = "enabled",
         havingValue = "true",
         matchIfMissing = true

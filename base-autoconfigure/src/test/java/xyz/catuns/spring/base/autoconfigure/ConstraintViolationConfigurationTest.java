@@ -1,8 +1,9 @@
 package xyz.catuns.spring.base.autoconfigure;
 
 import jakarta.validation.ConstraintViolationException;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.annotation.ImportCandidates;
@@ -19,6 +20,7 @@ import xyz.catuns.spring.base.constraint.properties.ConstraintViolationMetadata;
 import xyz.catuns.spring.base.constraint.strategy.generic.GenericStrategy;
 import xyz.catuns.spring.base.constraint.strategy.h2.H2UniqueStrategy;
 import xyz.catuns.spring.base.constraint.strategy.postgresql.PostgreSQLUniqueStrategy;
+import xyz.catuns.spring.base.constraint.strategy.sqlserver.SQLServerUniqueStrategy;
 
 import javax.sql.DataSource;
 import java.util.List;
@@ -41,6 +43,19 @@ class ConstraintViolationConfigurationTest {
                 .doesNotHaveBean(PostgreSQLUniqueStrategy.class)
                 .hasSingleBean(GlobalDataIntegrityExceptionHandler.class)
                 .hasSingleBean(ConstraintViolationMetadata.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"jdbc:postgresql://db:5432/app", "jdbc:tc:postgresql:16:///app", "jdbc:p6spy:postgresql://db/app"})
+    void detectsDatabaseFromDatasourceUrlWithoutItsDriver(String url) {
+        runner.withPropertyValues("spring.datasource.url=" + url)
+                .run(context -> assertThat(context).hasSingleBean(PostgreSQLUniqueStrategy.class));
+    }
+
+    @Test
+    void detectsSqlServerFromDatasourceUrl() {
+        runner.withPropertyValues("spring.datasource.url=jdbc:sqlserver://db:1433;databaseName=app")
+                .run(context -> assertThat(context).hasSingleBean(SQLServerUniqueStrategy.class));
     }
 
     @Test
@@ -88,8 +103,6 @@ class ConstraintViolationConfigurationTest {
     }
 
     @Test
-    @Disabled("Known issue: ConstraintViolationConfiguration is commented out in "
-            + "META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports")
     void isRegisteredAsAutoConfiguration() {
         List<String> candidates = ImportCandidates.load(AutoConfiguration.class, getClass().getClassLoader())
                 .getCandidates();
@@ -98,15 +111,12 @@ class ConstraintViolationConfigurationTest {
     }
 
     @Test
-    @Disabled("Known issue: requires jakarta.validation on the classpath although nothing uses it")
     void doesNotRequireBeanValidation() {
         runner.withClassLoader(new FilteredClassLoader(ConstraintViolationException.class))
                 .run(context -> assertThat(context).hasSingleBean(GlobalDataIntegrityExceptionHandler.class));
     }
 
     @Test
-    @Disabled("Known issue: OnDatabaseCondition fetches the DataSource bean and opens a connection "
-            + "while conditions are evaluated")
     void databaseDetectionDoesNotOpenConnections() {
         runner.withUserConfiguration(MockDataSourceConfiguration.class).run(context -> {
             assertThat(context).hasNotFailed();

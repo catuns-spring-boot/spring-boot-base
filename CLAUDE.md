@@ -141,6 +141,7 @@ app:
   exception:
     enabled: true                    # Enable/disable exception handler
     includeStackTrace: false         # Include stack trace in response
+    includeMessage: false            # Include the exception message in 500 responses (dev only)
     includeCause: false              # Include root cause exception
     includeBindingErrors: true       # Include validation binding errors
     logExceptions: true              # Log exceptions to SLF4J
@@ -157,7 +158,6 @@ app:
       fieldNameStrategy: TITLE_CASE  # Can be TITLE_CASE, CAMEL_CASE, or ORIGINAL
 ```
 
-**Note**: There is a typo in some configuration properties where `exception` is spelled `exeption`. Be aware when searching or modifying config-related code.
 
 ## Key Classes and Packages
 
@@ -221,7 +221,7 @@ The project uses `flatten-maven-plugin` to flatten POM files for distribution:
 
 ## Notable Implementation Details
 
-1. **Database Detection**: Uses Spring Boot's `DatabaseDriver` detection mechanism wrapped in custom conditions
+1. **Database Detection**: `OnDatabaseCondition` matches on `spring.datasource.url` or the JDBC driver on the classpath; it never touches the `DataSource` (no connection at startup)
 2. **Regex Parsing**: Each database strategy uses regex to extract constraint name/field from error messages (database-specific)
 3. **Field Name Strategies**: Converts database field names to readable formats (snake_case → Title Case)
 4. **Fallback Behavior**: Generic strategy used when specific database strategy doesn't match
@@ -230,4 +230,3 @@ The project uses `flatten-maven-plugin` to flatten POM files for distribution:
 ## Deprecations and TODOs
 
 - `exposeTechnicalDetails` property in `ConstraintViolationProperties` marked for removal in 2.0.0
-- Watch for configuration property typo: `app.exeption` (missing 'c') vs correct `app.exception`

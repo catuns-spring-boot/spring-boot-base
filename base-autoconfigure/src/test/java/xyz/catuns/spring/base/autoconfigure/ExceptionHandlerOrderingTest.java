@@ -12,7 +12,16 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import xyz.catuns.spring.base.constraint.handler.GlobalDataIntegrityExceptionHandler;
+import xyz.catuns.spring.base.constraint.parser.ConstraintViolationParser;
+import xyz.catuns.spring.base.constraint.properties.ConstraintViolationMetadata;
+import xyz.catuns.spring.base.constraint.strategy.generic.GenericStrategy;
+import xyz.catuns.spring.base.constraint.strategy.h2.H2UniqueStrategy;
+import xyz.catuns.spring.base.exception.handler.GlobalExceptionHandler;
+import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
+
 import java.sql.SQLException;
+import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -42,6 +51,24 @@ class ExceptionHandlerOrderingTest {
         }
     }
 
+    /** Registration order must not matter: the catch-all is registered first here. */
+    @Test
+    void dataIntegrityHandlerWinsRegardlessOfRegistrationOrder() {
+        new WebApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(JacksonAutoConfiguration.class,
+                        HttpMessageConvertersAutoConfiguration.class, WebMvcAutoConfiguration.class))
+                .withUserConfiguration(FailingController.class)
+                .withBean("catchAll", GlobalExceptionHandler.class,
+                        () -> new GlobalExceptionHandler(new ExceptionHandlerMetadata()))
+                .withBean("dataIntegrity", GlobalDataIntegrityExceptionHandler.class,
+                        () -> new GlobalDataIntegrityExceptionHandler(
+                                new ConstraintViolationParser(List.of(new H2UniqueStrategy(), new GenericStrategy())),
+                                new ConstraintViolationMetadata()))
+                .run(context -> MockMvcBuilders.webAppContextSetup(context).build()
+                        .perform(get("/duplicate"))
+                        .andExpect(status().isConflict()));
+    }
+
     @Test
     void unexpectedExceptionsStillReachTheGenericHandler() {
         runner.run(context -> {
@@ -52,11 +79,6 @@ class ExceptionHandlerOrderingTest {
         });
     }
 
-    /**
-     * Neither advice declares an @Order, so this only holds because auto-configurations are
-     * registered alphabetically (ConstraintViolation... before ExceptionHandler...). It guards
-     * against a rename or reordering silently sending constraint violations to the catch-all.
-     */
     @Test
     void constraintViolationsReachTheDataIntegrityHandler() {
         runner.run(context -> {
