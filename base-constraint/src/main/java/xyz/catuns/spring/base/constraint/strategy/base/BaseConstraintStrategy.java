@@ -3,9 +3,11 @@ package xyz.catuns.spring.base.constraint.strategy.base;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationStrategy;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public abstract class BaseConstraintStrategy implements ConstraintViolationStrategy {
 
@@ -31,15 +33,24 @@ public abstract class BaseConstraintStrategy implements ConstraintViolationStrat
         return m.find() && m.groupCount() > 0 ? m.group(1) : null;
     }
 
+    /**
+     * Formats a database identifier as words: {@code user_email}, {@code userEmail},
+     * {@code USER_EMAIL} and {@code public.user_email} all become {@code User Email}.
+     */
     protected String formatFieldName(String field) {
         if (field == null || field.isEmpty()) return "";
 
-        // Convert snake_case or camelCase to Title Case
-        String[] words = field.split("_|(?=[A-Z])");
-        return Arrays.stream(words)
+        // Drop a schema/table qualifier (PUBLIC.USERS, dbo.Users)
+        String name = field.substring(field.lastIndexOf('.') + 1);
+
+        return Arrays.stream(name.split("[_\\s]+"))
+                // Upper-case identifiers (Oracle, H2) are one word; only split mixed-case camelCase
+                .flatMap(token -> token.equals(token.toUpperCase(Locale.ROOT))
+                        ? Stream.of(token)
+                        : Arrays.stream(token.split("(?<=[a-z0-9])(?=[A-Z])")))
                 .filter(word -> !word.isEmpty())
-                .map(word -> word.substring(0, 1).toUpperCase() +
-                        word.substring(1).toLowerCase())
+                .map(word -> word.substring(0, 1).toUpperCase(Locale.ROOT) +
+                        word.substring(1).toLowerCase(Locale.ROOT))
                 .collect(Collectors.joining(" "));
     }
 

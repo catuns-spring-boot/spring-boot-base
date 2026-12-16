@@ -1,11 +1,12 @@
 package xyz.catuns.spring.base.constraint.strategy;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationInfo;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationStrategy;
+import xyz.catuns.spring.base.constraint.strategy.base.BaseConstraintStrategy;
 import xyz.catuns.spring.base.constraint.strategy.h2.H2ForeignKeyStrategy;
 import xyz.catuns.spring.base.constraint.strategy.h2.H2NotNullStrategy;
 import xyz.catuns.spring.base.constraint.strategy.h2.H2UniqueStrategy;
@@ -53,6 +54,8 @@ class DatabaseStrategiesTest {
             + "  Detail: Failing row contains (1, -5).";
     static final String PG_FK = "ERROR: insert or update on table \"orders\" violates foreign key constraint \"fk_order_user\"\n"
             + "  Detail: Key (user_id)=(999) is not present in table \"users\".";
+    static final String PG_FK_DELETE = "ERROR: update or delete on table \"users\" violates foreign key constraint "
+            + "\"fk_order_user\" on table \"orders\"\n  Detail: Key (id)=(1) is still referenced from table \"orders\".";
     static final String MYSQL_DUPLICATE = "Duplicate entry 'test@example.com' for key 'users.email'";
     static final String MYSQL_FK_CHILD = "Cannot add or update a child row: a foreign key constraint fails "
             + "(`shop`.`orders`, CONSTRAINT `fk_order_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`))";
@@ -133,8 +136,6 @@ class DatabaseStrategiesTest {
     }
 
     @Test
-    @Disabled("Known issue: extractBetween takes the first 'table \"' in the message, which is the "
-            + "child table (\"orders\"), not the referenced one (\"users\")")
     void postgresqlForeignKeyNamesTheReferencedTable() {
         ConstraintViolationInfo info = new PostgreSQLForeignKeyStrategy().parse(PG_FK);
 
@@ -145,8 +146,6 @@ class DatabaseStrategiesTest {
     }
 
     @Test
-    @Disabled("Known issue: formatFieldName splits before every upper-case letter, so upper-case "
-            + "identifiers (Oracle, H2) become 'E M A I L'")
     void upperCaseIdentifiersAreFormattedAsWords() {
         assertThat(new OracleUniqueStrategy().parse(ORACLE_UNIQUE).getUserFriendlyMessage())
                 .isEqualTo("A record with this Email already exists");
@@ -154,6 +153,56 @@ class DatabaseStrategiesTest {
                 .isEqualTo("Field 'Email' is required and cannot be empty");
         assertThat(new OracleCheckStrategy().parse(ORACLE_CHECK).getUserFriendlyMessage())
                 .isEqualTo("Data validation failed: Chk Age");
+    }
+
+    @Test
+    void postgresqlForeignKeyOnDeleteSaysTheRecordIsReferenced() {
+        PostgreSQLForeignKeyStrategy strategy = new PostgreSQLForeignKeyStrategy();
+        assertThat(strategy.matches(PG_FK_DELETE)).isTrue();
+
+        ConstraintViolationInfo info = strategy.parse(PG_FK_DELETE);
+
+        assertThat(info.getConstraintName()).isEqualTo("fk_order_user");
+        assertThat(info.getUserFriendlyMessage()).isEqualTo("Cannot delete record because it is referenced by other records");
+    }
+
+    @Test
+    void sqlServerReferencedTableDropsTheSchema() {
+        assertThat(new SQLServerForeignKeyStrategy().parse(SQLSERVER_FK).getUserFriendlyMessage())
+                .isEqualTo("Referenced Users does not exist");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "email,           Email",
+            "user_email,      User Email",
+            "userEmail,       User Email",
+            "USER_EMAIL,      User Email",
+            "EMAIL,           Email",
+            "UQ_Users_Email,  Uq Users Email",
+            "PUBLIC.USERS,    Users",
+            "dbo.Users,       Users",
+            "address2Line,    Address2 Line",
+    })
+    void formatsIdentifiersAsWords(String identifier, String expected) {
+        assertThat(new FieldNameFormatter().format(identifier)).isEqualTo(expected);
+    }
+
+    /** Exposes the protected formatter. */
+    static class FieldNameFormatter extends BaseConstraintStrategy {
+        String format(String field) {
+            return formatFieldName(field);
+        }
+
+        @Override
+        public boolean matches(String message) {
+            return false;
+        }
+
+        @Override
+        public ConstraintViolationInfo parse(String message) {
+            return null;
+        }
     }
 
     @Test

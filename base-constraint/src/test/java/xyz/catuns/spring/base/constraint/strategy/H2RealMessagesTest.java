@@ -2,7 +2,6 @@ package xyz.catuns.spring.base.constraint.strategy;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import xyz.catuns.spring.base.constraint.parser.ConstraintViolationInfo;
 import xyz.catuns.spring.base.constraint.strategy.h2.H2ForeignKeyStrategy;
@@ -48,12 +47,25 @@ class H2RealMessagesTest {
         assertThat(strategy.matches(message)).isTrue();
         ConstraintViolationInfo info = strategy.parse(message);
         assertThat(info.getType()).isEqualTo("UNIQUE_VIOLATION");
-        assertThat(info.getConstraintName()).contains("UK_USERS_EMAIL");
+        assertThat(info.getConstraintName()).startsWith("UK_USERS_EMAIL");
+        assertThat(info.getValue()).isEqualTo("test@example.com");
+    }
+
+    /** The constraint is always in the response; the value only when include-rejected-values is on. */
+    @Test
+    void constraintNameDoesNotCarryTheRejectedValue() {
+        ConstraintViolationInfo unique = new H2UniqueStrategy()
+                .parse(violation("INSERT INTO users VALUES (2, 'test@example.com')"));
+        ConstraintViolationInfo primaryKey = new H2UniqueStrategy()
+                .parse(violation("INSERT INTO users VALUES (1, 'other@example.com')"));
+
+        assertThat(unique.getConstraintName()).doesNotContain("test@example.com").doesNotContain(" ON ");
+        assertThat(primaryKey.getConstraintName()).isEqualTo("PRIMARY KEY").doesNotContain("test@example.com");
+        assertThat(primaryKey.getField()).isEqualTo("ID");
+        assertThat(primaryKey.getUserFriendlyMessage()).isEqualTo("A record with this Id already exists");
     }
 
     @Test
-    @Disabled("Known issue: H2 2.x reports the column as 'EMAIL NULLS FIRST' and formatFieldName splits "
-            + "upper-case identifiers into letters")
     void uniqueViolationNamesTheField() {
         ConstraintViolationInfo info = new H2UniqueStrategy()
                 .parse(violation("INSERT INTO users VALUES (2, 'test@example.com')"));
@@ -71,6 +83,7 @@ class H2RealMessagesTest {
         ConstraintViolationInfo info = strategy.parse(message);
         assertThat(info.getType()).isEqualTo("NOT_NULL_VIOLATION");
         assertThat(info.getField()).isEqualTo("EMAIL");
+        assertThat(info.getUserFriendlyMessage()).isEqualTo("Field 'Email' is required and cannot be empty");
     }
 
     @Test
@@ -82,6 +95,18 @@ class H2RealMessagesTest {
         ConstraintViolationInfo info = strategy.parse(message);
         assertThat(info.getType()).isEqualTo("FOREIGN_KEY_VIOLATION");
         assertThat(info.getConstraintName()).isEqualTo("FK_ORDER_USER");
+        assertThat(info.getUserFriendlyMessage()).isEqualTo("Referenced Users does not exist");
+    }
+
+    @Test
+    void foreignKeyViolationOnDelete() throws SQLException {
+        try (Statement s = connection.createStatement()) {
+            s.execute("INSERT INTO orders VALUES (1, 1)");
+        }
+        ConstraintViolationInfo info = new H2ForeignKeyStrategy().parse(violation("DELETE FROM users WHERE id = 1"));
+
+        assertThat(info.getConstraintName()).isEqualTo("FK_ORDER_USER");
+        assertThat(info.getUserFriendlyMessage()).isEqualTo("Cannot delete record because it is referenced by other records");
     }
 
     @Test
