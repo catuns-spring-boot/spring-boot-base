@@ -191,8 +191,16 @@
                         <artifactId>central-publishing-maven-plugin</artifactId>
                         <version>${central-publishing-maven-plugin.version}</version>
                         <extensions>true</extensions>
+                        <!-- Keep in step with the same plugin in base-starter-parent/pom.xml -->
                         <configuration>
                             <publishingServerId>central</publishingServerId>
+                            <!-- A merged release PR ends with the artifacts live on Central -->
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
+                            <excludeArtifacts>
+                                <!-- Aggregator only: published POMs are flattened and do not reference it -->
+                                <artifact>spring-boot-base</artifact>
+                            </excludeArtifacts>
                         </configuration>
                     </plugin>
                     <plugin>

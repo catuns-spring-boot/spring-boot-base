@@ -14,7 +14,35 @@
     <artifactId>base-starter-parent</artifactId>
     <version>${revision}</version>
     <name>Base :: Starter Parent</name>
+    <description>Parent POM for Spring Boot applications built on spring-boot-base</description>
     <packaging>pom</packaging>
+
+    <!-- Required by Maven Central. Without them this POM would publish Spring Boot's own
+         url/scm/developers, inherited from spring-boot-starter-parent. -->
+    <url>https://github.com/catuns-spring-boot/spring-boot-base</url>
+    <organization>
+        <name>DCAT Technologies.</name>
+        <url>https://www.catuns.xyz</url>
+    </organization>
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <name>Devin Catuns</name>
+            <email>devin@catuns.xyz</email>
+            <organization>DCAT Technologies.</organization>
+            <organizationUrl>https://www.catuns.xyz</organizationUrl>
+        </developer>
+    </developers>
+    <scm>
+        <url>https://github.com/catuns-spring-boot/spring-boot-base</url>
+        <connection>scm:git:https://github.com/catuns-spring-boot/spring-boot-base</connection>
+        <developerConnection>scm:git:ssh://git@github.com/catuns-spring-boot/spring-boot-base.git</developerConnection>
+    </scm>
 
     <properties>
         <!-- revision is set in the root .mvn/maven.config and resolved by flatten on publish -->
@@ -203,8 +231,16 @@
                         <version>${central-publishing-maven-plugin.version}</version>
                         <extensions>true</extensions>
                         <inherited>false</inherited>
+                        <!-- Keep in step with the same plugin in ../pom.xml -->
                         <configuration>
                             <publishingServerId>central</publishingServerId>
+                            <!-- A merged release PR ends with the artifacts live on Central -->
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
+                            <excludeArtifacts>
+                                <!-- Aggregator only: published POMs are flattened and do not reference it -->
+                                <artifact>spring-boot-base</artifact>
+                            </excludeArtifacts>
                         </configuration>
                     </plugin>
                     <plugin>

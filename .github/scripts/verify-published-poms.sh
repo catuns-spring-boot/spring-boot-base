@@ -21,6 +21,13 @@ sed -n '/<artifactId>flatten-maven-plugin<\/artifactId>/,/<\/plugin>/p' "$parent
 awk '/<profiles>/{p=1} !p' "$parent" | grep -q 'build-image-no-fork' \
   && fail "base-starter-parent binds build-image outside an opt-in profile"
 
+# Maven Central rejects POMs without this metadata (base-starter-parent does not inherit the root).
+for f in base-*/.flattened-pom.xml; do
+  for e in description url licenses developers scm; do
+    grep -q "<$e>" "$f" || fail "$f has no <$e>, which Maven Central requires"
+  done
+done
+
 # No unresolved CI-friendly version in anything we publish.
 for f in .flattened-pom.xml */.flattened-pom.xml; do
   grep -q '\${revision}' "$f" && fail "$f still contains \${revision}"

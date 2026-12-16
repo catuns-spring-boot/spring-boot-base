@@ -45,8 +45,15 @@ mvn clean install -pl base-starter   # Build base-starter (includes all dependen
 ```
 
 ### Deployment (to Maven Central)
+Releases are automated with release-please; don't deploy releases by hand.
+- Use conventional commits (`fix:`, `feat:`, `feat!:`/`BREAKING CHANGE:`); they decide the next version.
+- Every push to `main` publishes a SNAPSHOT (patch after the last release) and updates the
+  `chore(release): publish X` PR. Merging that PR tags `vX`, creates the GitHub release and publishes X.
+- Force a version with a `Release-As: X.Y.Z` commit footer. Retry a failed publish with
+  Actions -> Maven Central Publish -> Run workflow (version input).
+- `.mvn/maven.config` holds the local/default `revision`; CI overrides it with `-Drevision`.
 ```bash
-mvn clean deploy -P release          # Sign and publish to Maven Central (CI: .github/workflows/maven-central-publish.yml)
+mvn clean deploy -P release          # What CI runs: sign and publish to Maven Central
 ```
 
 ## Project Structure
