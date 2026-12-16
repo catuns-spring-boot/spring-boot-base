@@ -83,6 +83,30 @@ Applications still on Spring Boot 3 should stay on 1.0.x.
 
 ## Behaviour changes
 
+- The library no longer ships an `application.yaml`. In 1.x it was applied only to applications
+  without their own `application.yaml` (for example those using `application.properties`), and it
+  exposed **every** actuator endpoint over HTTP (`management.endpoints.web.exposure.include: "*"`),
+  including `env`, `configprops`, `heapdump` and `loggers`. 2.0 sets nothing, so Boot's default
+  applies: only `health` is exposed. Set what you need in your own configuration, for example:
+
+  ```yaml
+  management:
+    endpoints:
+      web:
+        exposure:
+          include: health,info,prometheus
+    endpoint:
+      health:
+        probes:
+          enabled: true     # liveness/readiness groups; Boot turns them on by itself on Kubernetes
+    info:
+      env:
+        enabled: true
+  ```
+
+  The springdoc paths it set (`/swagger-ui.html`, `/v3/api-docs`) are springdoc's defaults, so
+  nothing changes there.
+
 - On H2 2.5 (the version Boot 4.2 manages), the `constraint` property of a unique violation is the
   constraint name (`UK_USERS_EMAIL`, `CONSTRAINT_4`) instead of the index name
   (`UK_USERS_EMAIL_INDEX_4`, `PRIMARY KEY`). Other databases are unchanged.
