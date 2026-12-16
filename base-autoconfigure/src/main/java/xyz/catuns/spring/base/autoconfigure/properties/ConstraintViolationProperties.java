@@ -1,13 +1,8 @@
 package xyz.catuns.spring.base.autoconfigure.properties;
 
-import lombok.Data;
-import lombok.Getter;
-import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import xyz.catuns.spring.base.constraint.properties.ConstraintViolationMetadata;
 
-@Getter
-@Setter
 @ConfigurationProperties(prefix = "app.exception.constraint")
 public class ConstraintViolationProperties extends ConstraintViolationMetadata {
     /**
@@ -19,4 +14,12 @@ public class ConstraintViolationProperties extends ConstraintViolationMetadata {
      * Default: {@code true}
      */
     private boolean enabled = true;
+
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
 }

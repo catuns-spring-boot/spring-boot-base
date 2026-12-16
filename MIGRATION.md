@@ -25,3 +25,7 @@ Applications still on Spring Boot 3 should stay on 1.0.x.
 - On H2 2.5 (the version Boot 4.2 manages), the `constraint` property of a unique violation is the
   constraint name (`UK_USERS_EMAIL`, `CONSTRAINT_4`) instead of the index name
   (`UK_USERS_EMAIL_INDEX_4`, `PRIMARY KEY`). Other databases are unchanged.
+- The library no longer uses Lombok. Getters, setters and constructors are unchanged, but the
+  properties classes (`ExceptionHandlerMetadata`, `ConstraintViolationMetadata`, `OpenApiProperties`,
+  `CacheProperties`, `KafkaTopicProperties`) no longer generate `equals`, `hashCode` or `toString`.
+  `base-starter-parent` still provides Lombok to applications.

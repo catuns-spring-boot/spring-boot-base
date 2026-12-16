@@ -1,10 +1,7 @@
 package xyz.catuns.spring.base.properties;
 
-import lombok.Data;
-
 import java.time.Duration;
 
-@Data
 public class CacheProperties {
     /*
      * Cache Name
@@ -15,4 +12,20 @@ public class CacheProperties {
      * Cache Time to live
      */
     private Duration ttl;
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public Duration getTtl() {
+        return ttl;
+    }
+
+    public void setTtl(Duration ttl) {
+        this.ttl = ttl;
+    }
 }
