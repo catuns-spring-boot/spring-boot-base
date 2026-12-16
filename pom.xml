@@ -40,8 +40,8 @@
     </modules>
 
     <properties>
-        <revision>1.0.4-SNAPSHOT</revision>
-        <spring-boot.version>3.5.16</spring-boot.version>
+        <!-- revision is set once for every module in .mvn/maven.config -->
+        <!-- spring-boot.version is defined in base-dependencies so the published BOM interpolates it -->
         <git.url>https://github.com/catuns-spring-boot/spring-boot-base</git.url>
         <git.connection>scm:git:https://github.com/catuns-spring-boot/spring-boot-base</git.connection>
         <git.developerConnection>scm:git:ssh://git@github.com/catuns-spring-boot/spring-boot-base.git
@@ -51,6 +51,7 @@
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
         <flatten-maven-plugin.version>1.8.0</flatten-maven-plugin.version>
+        <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     </properties>
 
     <scm>
@@ -75,18 +76,33 @@
                     <artifactId>flatten-maven-plugin</artifactId>
                     <version>${flatten-maven-plugin.version}</version>
                 </plugin>
+                <!-- Explicit processor path: JDK 23+ no longer discovers processors on the classpath -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <configuration>
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>org.projectlombok</groupId>
+                                <artifactId>lombok</artifactId>
+                                <version>${lombok.version}</version>
+                            </path>
+                            <path>
+                                <groupId>org.springframework.boot</groupId>
+                                <artifactId>spring-boot-configuration-processor</artifactId>
+                                <version>${spring-boot.version}</version>
+                            </path>
+                            <path>
+                                <groupId>org.springframework.boot</groupId>
+                                <artifactId>spring-boot-autoconfigure-processor</artifactId>
+                                <version>${spring-boot.version}</version>
+                            </path>
+                        </annotationProcessorPaths>
+                    </configuration>
+                </plugin>
             </plugins>
         </pluginManagement>
         <plugins>
-            <plugin>
-                <groupId>org.sonatype.central</groupId>
-                <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>0.12.0</version>
-                <extensions>true</extensions>
-                <configuration>
-                    <publishingServerId>central</publishingServerId>
-                </configuration>
-            </plugin>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>flatten-maven-plugin</artifactId>
@@ -166,34 +182,19 @@
 
     <profiles>
         <profile>
-            <id>github</id>
-            <distributionManagement>
-                <repository>
-                    <id>base-starter</id>
-                    <name>Devin Catuns' Spring Boot Maven Packages</name>
-                    <url>https://maven.pkg.github.com/catuns-spring-boot/spring-boot-base</url>
-                </repository>
-            </distributionManagement>
-        </profile>
-        <profile>
-            <id>repolite</id>
-            <distributionManagement>
-                <repository>
-                    <id>repolite-releases</id>
-                    <name>Catuns RepoLite releases</name>
-                    <url>https://repolite.catuns.xyz/releases</url>
-                </repository>
-                <snapshotRepository>
-                    <id>repolite-snapshots</id>
-                    <name>Catuns RepoLite</name>
-                    <url>https://repolite.catuns.xyz/snapshots</url>
-                </snapshotRepository>
-            </distributionManagement>
-        </profile>
-        <profile>
             <id>release</id>
             <build>
                 <plugins>
+                    <!-- Maven Central is the only distribution: mvn deploy -P release -->
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>${central-publishing-maven-plugin.version}</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                        </configuration>
+                    </plugin>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-gpg-plugin</artifactId>

@@ -27,11 +27,21 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
 
+      - name: Resolve version
+        # Releases publish the tag's version (v1.2.3 -> 1.2.3); pushes keep the SNAPSHOT from .mvn/maven.config
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            echo "MVN_VERSION_ARG=-Drevision=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          fi
+
       - name: Build with Maven
-        run: mvn -B --no-transfer-progress package --file pom.xml
+        run: mvn -B --no-transfer-progress package $MVN_VERSION_ARG --file pom.xml
+
+      - name: Verify published POMs
+        run: .github/scripts/verify-published-poms.sh
 
       - name: Publish to Maven Central
-        run: mvn --no-transfer-progress --batch-mode deploy -P release
+        run: mvn --no-transfer-progress --batch-mode deploy -P release $MVN_VERSION_ARG
         env:
           MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}

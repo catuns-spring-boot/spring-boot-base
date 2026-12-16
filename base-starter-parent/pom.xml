@@ -17,7 +17,7 @@
     <packaging>pom</packaging>
 
     <properties>
-        <revision>1.0.4-SNAPSHOT</revision>
+        <!-- revision is set in the root .mvn/maven.config and resolved by flatten on publish -->
         <java.version>21</java.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
@@ -27,8 +27,7 @@
         <base.starter.version>${revision}</base.starter.version>
         <image.name>${project.artifactId}:${project.version}</image.name>
         <spring-boot.build-image.name>${image.name}</spring-boot.build-image.name>
-        <google.jib.base.image>eclipse-temurin:${java.version}-jre</google.jib.base.image>
-        <google.jib.version>3.5.4</google.jib.version>
+        <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     </properties>
 
     <dependencyManagement>
@@ -58,6 +57,7 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <version>${lombok.version}</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.mapstruct</groupId>
@@ -68,15 +68,6 @@
 
     <build>
         <plugins>
-            <plugin>
-                <groupId>org.sonatype.central</groupId>
-                <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>0.12.0</version>
-                <extensions>true</extensions>
-                <configuration>
-                    <publishingServerId>central</publishingServerId>
-                </configuration>
-            </plugin>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>flatten-maven-plugin</artifactId>
@@ -167,39 +158,6 @@
                             <name>${image.name}</name>
                         </image>
                     </configuration>
-                    <executions>
-                        <execution>
-                            <goals>
-                                <goal>build-image-no-fork</goal>
-                            </goals>
-                        </execution>
-                    </executions>
-                </plugin>
-                <plugin>
-                    <groupId>com.google.cloud.tools</groupId>
-                    <artifactId>jib-maven-plugin</artifactId>
-                    <version>${google.jib.version}</version>
-                    <configuration>
-                        <from>
-                            <image>${google.jib.base.image}</image>
-                            <platforms>
-                                <platform>
-                                    <architecture>arm64</architecture>
-                                    <os>linux</os>
-                                </platform>
-                                <platform>
-                                    <architecture>amd64</architecture>
-                                    <os>linux</os>
-                                </platform>
-                            </platforms>
-                        </from>
-                        <to>
-                            <image>${image.name}</image>
-                            <tags>
-                                <tag>latest</tag>
-                            </tags>
-                        </to>
-                    </configuration>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -207,20 +165,71 @@
     </build>
 
     <profiles>
+        <!-- Opt-in OCI image build during package: mvn package -Dbuild-image
+             (or run mvn spring-boot:build-image directly). Needs a Docker daemon. -->
         <profile>
-            <id>repolite</id>
-            <distributionManagement>
-                <repository>
-                    <id>repolite-releases</id>
-                    <name>Catuns RepoLite releases</name>
-                    <url>https://repolite.catuns.xyz/releases</url>
-                </repository>
-                <snapshotRepository>
-                    <id>repolite-snapshots</id>
-                    <name>Catuns RepoLite</name>
-                    <url>https://repolite.catuns.xyz/snapshots</url>
-                </snapshotRepository>
-            </distributionManagement>
+            <id>build-image</id>
+            <activation>
+                <property>
+                    <name>build-image</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.springframework.boot</groupId>
+                        <artifactId>spring-boot-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>build-image</id>
+                                <goals>
+                                    <goal>build-image-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- Publishing this POM itself. Plugins are not inherited, so a consumer running
+             -P release does not sign or publish to Central through this parent. -->
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>${central-publishing-maven-plugin.version}</version>
+                        <extensions>true</extensions>
+                        <inherited>false</inherited>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                        </configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <inherited>false</inherited>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                                <configuration>
+                                    <gpgArguments>
+                                        <arg>--pinentry-mode</arg>
+                                        <arg>loopback</arg>
+                                    </gpgArguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
         </profile>
     </profiles>
 </project>

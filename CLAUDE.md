@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **spring-boot-base** is a reusable Spring Boot 3.5.16 starter library for Java 21 that provides application-wide exception handling and database constraint violation parsing. It automatically detects the database type (PostgreSQL, MySQL, Oracle, MariaDB, SQL Server, H2) and provides user-friendly error messages for constraint violations via RFC 7807 Problem Details responses.
 
-The project is a Maven multi-module build published to GitHub Packages for downstream Spring Boot applications.
+The project is a Maven multi-module build published to Maven Central for downstream Spring Boot applications.
 
 ## Common Commands
 
@@ -44,9 +44,9 @@ mvn clean install -pl base-core      # Build only base-core and its dependencies
 mvn clean install -pl base-starter   # Build base-starter (includes all dependencies)
 ```
 
-### Deployment (to GitHub Packages)
+### Deployment (to Maven Central)
 ```bash
-mvn clean deploy                     # Deploy to GitHub Packages (requires auth token in settings.xml)
+mvn clean deploy -P release          # Sign and publish to Maven Central (CI: .github/workflows/maven-central-publish.yml)
 ```
 
 ## Project Structure
@@ -208,7 +208,7 @@ The project uses `flatten-maven-plugin` to flatten POM files for distribution:
 - **Current Version**: 1.0.1-SNAPSHOT (development version)
 - **Group ID**: xyz.catuns.spring
 - **Artifact IDs**: base-core, base-constraint, base-autoconfigure, base-starter, base-starter-parent
-- **Distribution**: GitHub Packages at https://maven.pkg.github.com/catuns-spring-boot/spring-boot-base
+- **Distribution**: Maven Central only (`central-publishing-maven-plugin`, `release` profile)
 - **License**: Apache License 2.0
 - **Requires Java 21** and Spring Boot 3.5.16
 
