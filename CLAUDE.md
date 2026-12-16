@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**spring-boot-base** is a reusable Spring Boot 3.5.6 starter library for Java 21 that provides application-wide exception handling and database constraint violation parsing. It automatically detects the database type (PostgreSQL, MySQL, Oracle, MariaDB, SQL Server, H2) and provides user-friendly error messages for constraint violations via RFC 7807 Problem Details responses.
+**spring-boot-base** is a reusable Spring Boot 3.5.16 starter library for Java 21 that provides application-wide exception handling and database constraint violation parsing. It automatically detects the database type (PostgreSQL, MySQL, Oracle, MariaDB, SQL Server, H2) and provides user-friendly error messages for constraint violations via RFC 7807 Problem Details responses.
 
 The project is a Maven multi-module build published to GitHub Packages for downstream Spring Boot applications.
 
@@ -68,7 +68,7 @@ spring-boot-base (root, pom packaging)
 **base-dependencies**
 - BOM (Bill of Materials) module
 - Centralized dependency management for all other modules
-- Managed versions: Spring Boot 3.5.6, Lombok, SLF4J 2.0.17, MapStruct 1.5.5.Final
+- Managed versions: Spring Boot 3.5.16, Lombok, SLF4J 2.0.17, MapStruct 1.6.3
 
 **base-core**
 - Core exception hierarchy: `ControllerException` and subclasses (`BadRequestException`, `NotFoundException`, `UnauthorizedException`, `ForbiddenException`)
@@ -210,7 +210,7 @@ The project uses `flatten-maven-plugin` to flatten POM files for distribution:
 - **Artifact IDs**: base-core, base-constraint, base-autoconfigure, base-starter, base-starter-parent
 - **Distribution**: GitHub Packages at https://maven.pkg.github.com/catuns-spring-boot/spring-boot-base
 - **License**: Apache License 2.0
-- **Requires Java 21** and Spring Boot 3.5.6
+- **Requires Java 21** and Spring Boot 3.5.16
 
 ## Notable Implementation Details
 
