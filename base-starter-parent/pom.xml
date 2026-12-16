@@ -58,8 +58,21 @@
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     </properties>
 
+    <!-- Versions only. The parent adds no dependencies, so every library an application uses
+         is visible in its own POM and can be left out (a worker app need not get springdoc).
+         Override a version with its property, e.g. <spring-doc.version>. -->
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+                <version>${spring-doc.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.mapstruct</groupId>
+                <artifactId>mapstruct</artifactId>
+                <version>${mapstruct.version}</version>
+            </dependency>
             <dependency>
                 <groupId>xyz.catuns.spring</groupId>
                 <artifactId>base-dependencies</artifactId>
@@ -69,30 +82,6 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
-
-    <dependencies>
-        <dependency>
-            <groupId>org.springdoc</groupId>
-            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-            <version>${spring-doc.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>xyz.catuns.spring</groupId>
-            <artifactId>base-starter</artifactId>
-            <version>${base.starter.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>${lombok.version}</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.mapstruct</groupId>
-            <artifactId>mapstruct</artifactId>
-            <version>${mapstruct.version}</version>
-        </dependency>
-    </dependencies>
 
     <build>
         <plugins>
@@ -131,6 +120,10 @@
                 <configuration>
                     <source>${maven.compiler.source}</source>
                     <target>${maven.compiler.target}</target>
+                    <!-- Lombok, MapStruct and the configuration processor, in the order they must run.
+                         Harmless when the application does not use them. To add a processor, declare
+                         <annotationProcessorPaths combine.children="append"> in the application, or
+                         its paths replace these one by one. -->
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>
@@ -156,14 +149,14 @@
                         <path>
                             <groupId>org.springframework.boot</groupId>
                             <artifactId>spring-boot-configuration-processor</artifactId>
-                            <version>${spring-boot.version}</version>  <!-- Add explicit version -->
+                            <version>${spring-boot.version}</version>
                         </path>
 
                         <!-- 5. Spring Boot AutoConfigure Processor LAST (if needed) -->
                         <path>
                             <groupId>org.springframework.boot</groupId>
                             <artifactId>spring-boot-autoconfigure-processor</artifactId>
-                            <version>${spring-boot.version}</version>  <!-- Add explicit version -->
+                            <version>${spring-boot.version}</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>

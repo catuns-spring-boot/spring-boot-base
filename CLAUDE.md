@@ -75,6 +75,7 @@ spring-boot-base (root, pom packaging)
 ├── base-constraint             [Database constraint violation parsing]
 ├── base-autoconfigure          [Spring Boot auto-configuration]
 ├── base-starter                [Convenience starter aggregating autoconfigure + core]
+├── base-starter-web            [base-starter + spring-boot-starter-webmvc + springdoc, for REST APIs]
 └── base-starter-parent         [Parent POM for downstream applications]
 ```
 
@@ -106,7 +107,16 @@ spring-boot-base (root, pom packaging)
 
 **base-starter**
 - Aggregator starter bringing together `base-autoconfigure` and `base-core`
-- Single dependency for applications to include all functionality
+- For any application, web or not
+
+**base-starter-web**
+- `base-starter` + `spring-boot-starter-webmvc` + springdoc, the one dependency a REST API needs
+
+**base-starter-parent**
+- Inherits `spring-boot-starter-parent`; manages versions (BOM import, springdoc, MapStruct) and
+  sets up the annotation processors (Lombok, MapStruct, configuration processor)
+- Declares **no** `<dependencies>`: applications list what they use, so nothing is hidden or
+  forced on them. `verify-published-poms.sh` enforces this
 
 ## Architecture Highlights
 
