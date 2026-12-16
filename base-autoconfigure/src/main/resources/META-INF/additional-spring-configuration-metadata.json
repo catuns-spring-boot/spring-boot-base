@@ -1,0 +1,114 @@
+{
+  "properties": [
+    {
+      "name": "app.exception.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Moved to 'base.exception.enabled' in 2.0.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "base.exception.enabled",
+        "since": "2.0.0"
+      }
+    },
+    {
+      "name": "app.exception.include-stack-trace",
+      "type": "java.lang.Boolean",
+      "description": "Moved to 'base.exception.include-stack-trace' in 2.0.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "base.exception.include-stack-trace",
+        "since": "2.0.0"
+      }
+    },
+    {
+      "name": "app.exception.include-message",
+      "type": "java.lang.Boolean",
+      "description": "Moved to 'base.exception.include-message' in 2.0.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "base.exception.include-message",
+        "since": "2.0.0"
+      }
+    },
+    {
+      "name": "app.exception.include-cause",
+      "type": "java.lang.Boolean",
+      "description": "Moved to 'base.exception.include-cause' in 2.0.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "base.exception.include-cause",
+        "since": "2.0.0"
+      }
+    },
+    {
+      "name": "app.exception.include-binding-errors",
+      "type": "java.lang.Boolean",
+      "description": "Moved to 'base.exception.include-binding-errors' in 2.0.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "base.exception.include-binding-errors",
+        "since": "2.0.0"
+      }
+    },
+    {
+      "name": "app.exception.log-exceptions",
+      "type": "java.lang.Boolean",
+      "description": "Moved to 'base.exception.log-exceptions' in 2.0.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "base.exception.log-exceptions",
+        "since": "2.0.0"
+      }
+    },
+    {
+      "name": "app.exception.constraint.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Moved to 'base.exception.constraint.enabled' in 2.0.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "base.exception.constraint.enabled",
+        "since": "2.0.0"
+      }
+    },
+    {
+      "name": "app.exception.constraint.include-rejected-values",
+      "type": "java.lang.Boolean",
+      "description": "Moved to 'base.exception.constraint.include-rejected-values' in 2.0.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "base.exception.constraint.include-rejected-values",
+        "since": "2.0.0"
+      }
+    },
+    {
+      "name": "app.exception.constraint.status-code",
+      "type": "java.lang.Integer",
+      "description": "Moved to 'base.exception.constraint.status-code' in 2.0.",
+      "deprecation": {
+        "level": "error",
+        "replacement": "base.exception.constraint.status-code",
+        "since": "2.0.0"
+      }
+    },
+    {
+      "name": "app.exception.constraint.expose-technical-details",
+      "type": "java.lang.Boolean",
+      "description": "Removed in 2.0: the root cause is logged at WARN instead.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Removed in 2.0: the root cause is logged at WARN instead.",
+        "since": "2.0.0"
+      }
+    },
+    {
+      "name": "app.exception.constraint.field-name-strategy",
+      "type": "java.lang.String",
+      "description": "Removed in 2.0: it was never applied; field names are always Title Case.",
+      "deprecation": {
+        "level": "error",
+        "reason": "Removed in 2.0: it was never applied; field names are always Title Case.",
+        "since": "2.0.0"
+      }
+    }
+  ]
+}

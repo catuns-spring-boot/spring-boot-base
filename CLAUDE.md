@@ -148,6 +148,9 @@ Auto-configuration uses:
 Configuration properties:
 - Live only in `base-autoconfigure` (`xyz.catuns.spring.base.autoconfigure.properties`), one record per
   feature, bound through the constructor; `@DefaultValue` for defaults that are not false/0/null.
+- Renamed or removed properties get an entry with `deprecation` (level `error`, `replacement` or
+  `reason`) in `META-INF/additional-spring-configuration-metadata.json`: IDEs flag them and
+  spring-boot-properties-migrator reports them. `ConfigurationMetadataTest` checks replacements exist.
 - Documented with `@param` tags on the record: the configuration processor turns them into the
   descriptions IDEs show. Keep every property documented.
 - Validated in the record's compact constructor (no `@Validated`, which would need a Bean
@@ -205,14 +208,25 @@ Builds the `OpenAPI` bean springdoc uses; defining your own `OpenAPI` bean repla
 ```yaml
 base:
   kafka:
-    topics:                          # key -> topic name; inject KafkaTopicProperties, call topic("orders")
-      orders: shop.orders.v1
-    partitions: 1                    # >= 1
-    replicas: 1                      # >= 1
-    configs:
-      retention.ms: 604800000
+    defaults:                        # for topics that don't set their own; unset -> broker default
+      partitions: 3                  # >= 1
+      replicas: 3                    # >= 1
+      configs:
+        min.insync.replicas: 2
+      create: true
+    topics:                          # by key; inject KafkaTopicProperties, call topic("orders")
+      orders:
+        name: shop.orders.v1         # defaults to the key
+        partitions: 12
+        configs:                     # merged over defaults.configs
+          retention.ms: 604800000
+      payments:
+        name: billing.payments.v1
+        create: false                # another service's topic: lookup only
 ```
-Each topic is created on startup through Spring Kafka's `KafkaAdmin`.
+Topics with `create` true are created on startup through Spring Kafka's `KafkaAdmin`; Boot's
+`spring.kafka.admin.auto-create=false` turns creation off, `modify-topic-configs=true` updates
+existing topics. Topics is a map (not a list) so profiles and env vars can override one topic.
 
 
 ## Key Classes and Packages
@@ -257,7 +271,7 @@ Each topic is created on startup through Spring Kafka's `KafkaAdmin`.
 ### Maven Flatten Plugin
 
 The project uses `flatten-maven-plugin` to flatten POM files for distribution:
-- Parent pom uses `revision` property instead of hardcoding version (1.0.1-SNAPSHOT)
+- Versions use the CI-friendly `${revision}`, set in `.mvn/maven.config`
 - Flatten plugin replaces `${revision}` with actual version in distributed JARs
 - Run `mvn clean` to remove `.flattened-pom.xml` files
 
@@ -270,12 +284,12 @@ The project uses `flatten-maven-plugin` to flatten POM files for distribution:
 
 ## Distribution and Versioning
 
-- **Current Version**: 1.0.1-SNAPSHOT (development version)
+- **Current Version**: see `.release-please-manifest.json` (released) and `.mvn/maven.config` (snapshot line)
 - **Group ID**: xyz.catuns.spring
-- **Artifact IDs**: base-core, base-constraint, base-autoconfigure, base-starter, base-starter-parent
+- **Artifact IDs**: base-dependencies, base-core, base-constraint, base-autoconfigure, base-starter, base-starter-web, base-starter-parent
 - **Distribution**: Maven Central only (`central-publishing-maven-plugin`, `release` profile)
 - **License**: Apache License 2.0
-- **Requires Java 21** and Spring Boot 4.x (2.x line). Spring Boot 3 users stay on 1.0.x; the `1.x` branch is kept for fixes
+- **Requires Java 21** and Spring Boot 4.2+ (2.x line). Spring Boot 3 users stay on 1.0.x; the `1.x` branch is kept for fixes
 
 ## Notable Implementation Details
 

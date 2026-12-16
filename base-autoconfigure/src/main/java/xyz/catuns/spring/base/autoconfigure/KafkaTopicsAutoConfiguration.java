@@ -10,7 +10,10 @@ import org.springframework.kafka.core.KafkaAdmin;
 import xyz.catuns.spring.base.autoconfigure.properties.KafkaTopicProperties;
 
 /**
- * Creates the topics listed in {@code base.kafka.topics} through Spring Kafka's {@link KafkaAdmin}.
+ * Creates the topics in {@code base.kafka.topics} (except those with {@code create: false}) through
+ * Spring Kafka's {@link KafkaAdmin}. Boot's {@code spring.kafka.admin.*} settings still apply: for
+ * example {@code auto-create=false} turns creation off, and {@code modify-topic-configs=true} lets
+ * config changes reach existing topics.
  */
 @AutoConfiguration
 @ConditionalOnClass({KafkaAdmin.class, NewTopic.class})
@@ -19,13 +22,21 @@ public class KafkaTopicsAutoConfiguration {
 
     @Bean
     public KafkaAdmin.NewTopics baseKafkaTopics(KafkaTopicProperties properties) {
-        return new KafkaAdmin.NewTopics(properties.topics().values().stream()
-                .distinct()
-                .map(name -> TopicBuilder.name(name)
-                        .partitions(properties.partitions())
-                        .replicas(properties.replicas())
-                        .configs(properties.configs())
-                        .build())
+        return new KafkaAdmin.NewTopics(properties.resolved().stream()
+                .filter(KafkaTopicProperties.ResolvedTopic::create)
+                .map(KafkaTopicsAutoConfiguration::newTopic)
                 .toArray(NewTopic[]::new));
+    }
+
+    private static NewTopic newTopic(KafkaTopicProperties.ResolvedTopic topic) {
+        TopicBuilder builder = TopicBuilder.name(topic.name()).configs(topic.configs());
+        // Left unset, the broker's num.partitions and default.replication.factor apply
+        if (topic.partitions() != null) {
+            builder.partitions(topic.partitions());
+        }
+        if (topic.replicas() != null) {
+            builder.replicas(topic.replicas());
+        }
+        return builder.build();
     }
 }
