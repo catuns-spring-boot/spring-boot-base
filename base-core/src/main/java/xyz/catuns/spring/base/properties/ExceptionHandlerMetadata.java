@@ -19,6 +19,12 @@ public class ExceptionHandlerMetadata {
     private boolean includeStackTrace = false;
 
     /**
+     * Include the exception message as the detail of 500 responses (dev only). Off by
+     * default because messages can carry internal details such as SQL or credentials.
+     */
+    private boolean includeMessage = false;
+
+    /**
      * Include exception cause in error responses
      */
     private boolean includeCause = false;
