@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**spring-boot-base** is a reusable Spring Boot 3.5.6 starter library for Java 21 that provides application-wide exception handling and database constraint violation parsing. It automatically detects the database type (PostgreSQL, MySQL, Oracle, MariaDB, SQL Server, H2) and provides user-friendly error messages for constraint violations via RFC 7807 Problem Details responses.
+**spring-boot-base** is a reusable Spring Boot 3.5.16 starter library for Java 21 that provides application-wide exception handling and database constraint violation parsing. It automatically detects the database type (PostgreSQL, MySQL, Oracle, MariaDB, SQL Server, H2) and provides user-friendly error messages for constraint violations via RFC 7807 Problem Details responses.
 
-The project is a Maven multi-module build published to GitHub Packages for downstream Spring Boot applications.
+The project is a Maven multi-module build published to Maven Central for downstream Spring Boot applications.
 
 ## Common Commands
 
@@ -44,9 +44,16 @@ mvn clean install -pl base-core      # Build only base-core and its dependencies
 mvn clean install -pl base-starter   # Build base-starter (includes all dependencies)
 ```
 
-### Deployment (to GitHub Packages)
+### Deployment (to Maven Central)
+Releases are automated with release-please; don't deploy releases by hand.
+- Use conventional commits (`fix:`, `feat:`, `feat!:`/`BREAKING CHANGE:`); they decide the next version.
+- Every push to `main` publishes a SNAPSHOT (patch after the last release) and updates the
+  `chore(release): publish X` PR. Merging that PR tags `vX`, creates the GitHub release and publishes X.
+- Force a version with a `Release-As: X.Y.Z` commit footer. Retry a failed publish with
+  Actions -> Maven Central Publish -> Run workflow (version input).
+- `.mvn/maven.config` holds the local/default `revision`; CI overrides it with `-Drevision`.
 ```bash
-mvn clean deploy                     # Deploy to GitHub Packages (requires auth token in settings.xml)
+mvn clean deploy -P release          # What CI runs: sign and publish to Maven Central
 ```
 
 ## Project Structure
@@ -68,7 +75,7 @@ spring-boot-base (root, pom packaging)
 **base-dependencies**
 - BOM (Bill of Materials) module
 - Centralized dependency management for all other modules
-- Managed versions: Spring Boot 3.5.6, Lombok, SLF4J 2.0.17, MapStruct 1.5.5.Final
+- Managed versions: Spring Boot 3.5.16, Lombok, SLF4J 2.0.17, MapStruct 1.6.3
 
 **base-core**
 - Core exception hierarchy: `ControllerException` and subclasses (`BadRequestException`, `NotFoundException`, `UnauthorizedException`, `ForbiddenException`)
@@ -208,9 +215,9 @@ The project uses `flatten-maven-plugin` to flatten POM files for distribution:
 - **Current Version**: 1.0.1-SNAPSHOT (development version)
 - **Group ID**: xyz.catuns.spring
 - **Artifact IDs**: base-core, base-constraint, base-autoconfigure, base-starter, base-starter-parent
-- **Distribution**: GitHub Packages at https://maven.pkg.github.com/catuns-spring-boot/spring-boot-base
+- **Distribution**: Maven Central only (`central-publishing-maven-plugin`, `release` profile)
 - **License**: Apache License 2.0
-- **Requires Java 21** and Spring Boot 3.5.6
+- **Requires Java 21** and Spring Boot 3.5.16
 
 ## Notable Implementation Details
 

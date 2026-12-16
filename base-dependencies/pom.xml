@@ -15,7 +15,9 @@
     <packaging>pom</packaging>
 
     <properties>
-        <mapstruct.version>1.5.5.Final</mapstruct.version>
+        <!-- Keep in step with the spring-boot-starter-parent version in ../pom.xml -->
+        <spring-boot.version>3.5.16</spring-boot.version>
+        <mapstruct.version>1.6.3</mapstruct.version>
         <slf4j-api.version>2.0.17</slf4j-api.version>
     </properties>
 
@@ -69,6 +71,12 @@
                 <configuration>
                     <flattenMode>bom</flattenMode>
                     <updatePomFile>true</updatePomFile>
+                    <!-- Publish concrete versions instead of ${revision}/${spring-boot.version}, and don't
+                         leak the ~190 properties inherited from spring-boot-starter-parent -->
+                    <pomElements>
+                        <dependencyManagement>interpolate</dependencyManagement>
+                        <properties>remove</properties>
+                    </pomElements>
                 </configuration>
             </plugin>
         </plugins>

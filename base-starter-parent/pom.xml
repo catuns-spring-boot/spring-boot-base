@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.13</version>
+        <version>3.5.16</version>
         <relativePath/>
     </parent>
 
@@ -14,20 +14,48 @@
     <artifactId>base-starter-parent</artifactId>
     <version>${revision}</version>
     <name>Base :: Starter Parent</name>
+    <description>Parent POM for Spring Boot applications built on spring-boot-base</description>
     <packaging>pom</packaging>
 
+    <!-- Required by Maven Central. Without them this POM would publish Spring Boot's own
+         url/scm/developers, inherited from spring-boot-starter-parent. -->
+    <url>https://github.com/catuns-spring-boot/spring-boot-base</url>
+    <organization>
+        <name>DCAT Technologies.</name>
+        <url>https://www.catuns.xyz</url>
+    </organization>
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+        </license>
+    </licenses>
+    <developers>
+        <developer>
+            <name>Devin Catuns</name>
+            <email>devin@catuns.xyz</email>
+            <organization>DCAT Technologies.</organization>
+            <organizationUrl>https://www.catuns.xyz</organizationUrl>
+        </developer>
+    </developers>
+    <scm>
+        <url>https://github.com/catuns-spring-boot/spring-boot-base</url>
+        <connection>scm:git:https://github.com/catuns-spring-boot/spring-boot-base</connection>
+        <developerConnection>scm:git:ssh://git@github.com/catuns-spring-boot/spring-boot-base.git</developerConnection>
+    </scm>
+
     <properties>
-        <revision>1.0.4-SNAPSHOT</revision>
+        <!-- revision is set in the root .mvn/maven.config and resolved by flatten on publish -->
         <java.version>21</java.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
-        <spring-boot.version>3.5.13</spring-boot.version>
-        <spring-doc.version>2.8.13</spring-doc.version>
-        <mapstruct.version>1.5.5.Final</mapstruct.version>
+        <spring-boot.version>3.5.16</spring-boot.version>
+        <spring-doc.version>2.10.2</spring-doc.version>
+        <mapstruct.version>1.6.3</mapstruct.version>
         <base.starter.version>${revision}</base.starter.version>
         <image.name>${project.artifactId}:${project.version}</image.name>
         <spring-boot.build-image.name>${image.name}</spring-boot.build-image.name>
-        <google.jib.base.image>eclipse-temurin:${java.version}-jre</google.jib.base.image>
+        <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     </properties>
 
     <dependencyManagement>
@@ -57,6 +85,7 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <version>${lombok.version}</version>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.mapstruct</groupId>
@@ -68,18 +97,9 @@
     <build>
         <plugins>
             <plugin>
-                <groupId>org.sonatype.central</groupId>
-                <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>0.9.0</version>
-                <extensions>true</extensions>
-                <configuration>
-                    <publishingServerId>central</publishingServerId>
-                </configuration>
-            </plugin>
-            <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>flatten-maven-plugin</artifactId>
-                <version>1.7.1</version>
+                <version>1.8.0</version>
                 <!-- Only flatten this POM; consuming projects must not inherit the flatten plugin -->
                 <inherited>false</inherited>
                 <configuration>
@@ -166,39 +186,6 @@
                             <name>${image.name}</name>
                         </image>
                     </configuration>
-                    <executions>
-                        <execution>
-                            <goals>
-                                <goal>build-image-no-fork</goal>
-                            </goals>
-                        </execution>
-                    </executions>
-                </plugin>
-                <plugin>
-                    <groupId>com.google.cloud.tools</groupId>
-                    <artifactId>jib-maven-plugin</artifactId>
-                    <version>${google.jib.version}</version>
-                    <configuration>
-                        <from>
-                            <image>${google.jib.base.image}</image>
-                            <platforms>
-                                <platform>
-                                    <architecture>arm64</architecture>
-                                    <os>linux</os>
-                                </platform>
-                                <platform>
-                                    <architecture>amd64</architecture>
-                                    <os>linux</os>
-                                </platform>
-                            </platforms>
-                        </from>
-                        <to>
-                            <image>${image.name}</image>
-                            <tags>
-                                <tag>latest</tag>
-                            </tags>
-                        </to>
-                    </configuration>
                 </plugin>
             </plugins>
         </pluginManagement>
@@ -206,20 +193,79 @@
     </build>
 
     <profiles>
+        <!-- Opt-in OCI image build during package: mvn package -Dbuild-image
+             (or run mvn spring-boot:build-image directly). Needs a Docker daemon. -->
         <profile>
-            <id>repolite</id>
-            <distributionManagement>
-                <repository>
-                    <id>repolite-releases</id>
-                    <name>Catuns RepoLite releases</name>
-                    <url>https://repolite.catuns.xyz/releases</url>
-                </repository>
-                <snapshotRepository>
-                    <id>repolite-snapshots</id>
-                    <name>Catuns RepoLite</name>
-                    <url>https://repolite.catuns.xyz/snapshots</url>
-                </snapshotRepository>
-            </distributionManagement>
+            <id>build-image</id>
+            <activation>
+                <property>
+                    <name>build-image</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.springframework.boot</groupId>
+                        <artifactId>spring-boot-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>build-image</id>
+                                <goals>
+                                    <goal>build-image-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        <!-- Publishing this POM itself. Plugins are not inherited, so a consumer running
+             -P release does not sign or publish to Central through this parent. -->
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>${central-publishing-maven-plugin.version}</version>
+                        <extensions>true</extensions>
+                        <inherited>false</inherited>
+                        <!-- Keep in step with the same plugin in ../pom.xml -->
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <!-- A merged release PR ends with the artifacts live on Central -->
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
+                            <excludeArtifacts>
+                                <!-- Aggregator only: published POMs are flattened and do not reference it -->
+                                <artifact>spring-boot-base</artifact>
+                            </excludeArtifacts>
+                        </configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <inherited>false</inherited>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                                <configuration>
+                                    <gpgArguments>
+                                        <arg>--pinentry-mode</arg>
+                                        <arg>loopback</arg>
+                                    </gpgArguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
         </profile>
     </profiles>
 </project>

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "bootstrap-sha": "f5b4b70cfe89474ca38e9a89d75f67ca7452f7bd",
+  "pull-request-title-pattern": "chore(release): publish ${version}",
+  "packages": {
+    ".": {
+      "package-name": "spring-boot-base",
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}
