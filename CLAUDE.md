@@ -31,6 +31,11 @@ mvn checkstyle:check                 # Run checkstyle verification
 mvn spotbugs:check                   # Run static analysis (if configured)
 ```
 
+### No Lombok in the library
+
+The library modules don't use Lombok: write constructors and getters/setters by hand.
+`base-starter-parent` still sets Lombok up for downstream applications.
+
 ### Dependency Management
 ```bash
 mvn dependency:tree                  # Show dependency tree for all modules

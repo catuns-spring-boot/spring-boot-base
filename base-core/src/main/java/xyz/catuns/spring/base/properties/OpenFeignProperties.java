@@ -1,7 +1,5 @@
 package xyz.catuns.spring.base.properties;
 
-import lombok.Getter;
-import lombok.Setter;
 import org.springframework.boot.context.properties.NestedConfigurationProperty;
 
 import java.util.HashMap;
@@ -11,8 +9,6 @@ import java.util.Map;
  * Open Feign Properties
  * @author Devin Catuns
  */
-@Getter
-@Setter
 public class OpenFeignProperties {
 
     /*
@@ -21,4 +17,11 @@ public class OpenFeignProperties {
     @NestedConfigurationProperty
     private Map<String, String> clients = new HashMap<>();
 
+    public Map<String, String> getClients() {
+        return clients;
+    }
+
+    public void setClients(Map<String, String> clients) {
+        this.clients = clients;
+    }
 }
