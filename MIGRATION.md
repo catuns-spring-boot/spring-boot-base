@@ -1,0 +1,27 @@
+# Migrating from 1.x to 2.0
+
+2.0 targets **Spring Boot 4** (built against 4.2.0, Spring Framework 7, Jakarta EE 11, Jackson 3).
+Applications still on Spring Boot 3 should stay on 1.0.x.
+
+## Steps
+
+1. Upgrade the application to Spring Boot 4 first (see the
+   [Spring Boot 4.0 migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)).
+2. Bump the library:
+   - Using the parent: set `xyz.catuns.spring:base-starter-parent` to `2.0.0`.
+     It inherits `spring-boot-starter-parent` 4.2.0 and manages springdoc 3.x.
+   - Using the starter: set `xyz.catuns.spring:base-starter` (or `base-dependencies` BOM) to `2.0.0`.
+3. Remove properties that no longer exist:
+
+   | Property | Replacement |
+   |---|---|
+   | `app.exception.constraint.expose-technical-details` | none; the root cause is logged at WARN by `GlobalDataIntegrityExceptionHandler` |
+   | `app.exception.constraint.field-name-strategy` | none; it was never applied. Field names are always Title Case (`user_email` -> `User Email`) |
+
+4. If you use the parent's springdoc version, check springdoc 3.x's notes; 2.x does not run on Boot 4.
+
+## Behaviour changes
+
+- On H2 2.5 (the version Boot 4.2 manages), the `constraint` property of a unique violation is the
+  constraint name (`UK_USERS_EMAIL`, `CONSTRAINT_4`) instead of the index name
+  (`UK_USERS_EMAIL_INDEX_4`, `PRIMARY KEY`). Other databases are unchanged.

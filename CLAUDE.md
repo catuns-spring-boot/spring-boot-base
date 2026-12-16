@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**spring-boot-base** is a reusable Spring Boot 3.5.16 starter library for Java 21 that provides application-wide exception handling and database constraint violation parsing. It automatically detects the database type (PostgreSQL, MySQL, Oracle, MariaDB, SQL Server, H2) and provides user-friendly error messages for constraint violations via RFC 7807 Problem Details responses.
+**spring-boot-base** is a reusable Spring Boot 4.2 starter library for Java 21 that provides application-wide exception handling and database constraint violation parsing. It automatically detects the database type (PostgreSQL, MySQL, Oracle, MariaDB, SQL Server, H2) and provides user-friendly error messages for constraint violations via RFC 7807 Problem Details responses.
 
 The project is a Maven multi-module build published to Maven Central for downstream Spring Boot applications.
 
@@ -78,7 +78,7 @@ spring-boot-base (root, pom packaging)
 **base-dependencies**
 - BOM (Bill of Materials) module
 - Centralized dependency management for all other modules
-- Managed versions: Spring Boot 3.5.16, Lombok, SLF4J 2.0.17, MapStruct 1.6.3
+- Managed versions: Spring Boot 4.2.0 (which manages Lombok, SLF4J, H2, Jackson 3), MapStruct 1.6.3
 
 **base-core**
 - Core exception hierarchy: `ControllerException` and subclasses (`BadRequestException`, `NotFoundException`, `UnauthorizedException`, `ForbiddenException`)
@@ -158,7 +158,6 @@ app:
       enabled: true                  # Enable/disable constraint handler
       statusCode: 409                # HTTP status (409 Conflict, 400 Bad Request, or 422 Unprocessable Entity)
       includeRejectedValues: false   # Don't expose sensitive data in responses
-      fieldNameStrategy: TITLE_CASE  # Can be TITLE_CASE, CAMEL_CASE, or ORIGINAL
 ```
 
 
@@ -220,7 +219,7 @@ The project uses `flatten-maven-plugin` to flatten POM files for distribution:
 - **Artifact IDs**: base-core, base-constraint, base-autoconfigure, base-starter, base-starter-parent
 - **Distribution**: Maven Central only (`central-publishing-maven-plugin`, `release` profile)
 - **License**: Apache License 2.0
-- **Requires Java 21** and Spring Boot 3.5.16
+- **Requires Java 21** and Spring Boot 4.x (2.x line). Spring Boot 3 users stay on 1.0.x; the `1.x` branch is kept for fixes
 
 ## Notable Implementation Details
 
@@ -230,6 +229,13 @@ The project uses `flatten-maven-plugin` to flatten POM files for distribution:
 4. **Fallback Behavior**: Generic strategy used when specific database strategy doesn't match
 5. **Zero-Config**: Auto-configuration only requires the starter dependency; applications need no explicit bean definitions
 
-## Deprecations and TODOs
+## Spring Boot 4 notes
 
-- `exposeTechnicalDetails` property in `ConstraintViolationProperties` marked for removal in 2.0.0
+- Boot 4 splits auto-configuration into modules: e.g. `WebMvcAutoConfiguration` is in
+  `org.springframework.boot.webmvc.autoconfigure` (spring-boot-webmvc), `JacksonAutoConfiguration`
+  in `org.springframework.boot.jackson.autoconfigure`. Core annotations (`@AutoConfiguration`,
+  `@ConditionalOn*`) stay in spring-boot-autoconfigure.
+- The web starter is `spring-boot-starter-webmvc` (`spring-boot-starter-web` is a deprecated alias).
+- H2 2.5 puts the constraint name in unique-violation messages; `H2UniqueStrategy` handles both
+  the 2.5 and 2.3 formats.
+- Upgrade notes for consumers are in `MIGRATION.md`.
