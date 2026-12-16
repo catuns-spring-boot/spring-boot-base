@@ -14,22 +14,6 @@ import lombok.Data;
 @Data
 public class ConstraintViolationMetadata {
 
-
-    /**
-     * Expose technical details in problem detail responses.
-     * <p>
-     * This includes raw SQL error messages and constraint names. Should only
-     * be enabled in development environments for debugging purposes as it may
-     * expose sensitive database schema information.
-     * <p>
-     * Default: {@code false}
-     *
-     * @deprecated Use logging instead of exposing technical details to clients.
-     * This will be removed in version 2.0.0.
-     */
-    @Deprecated(since = "0.0.1", forRemoval = true)
-    private boolean exposeTechnicalDetails = false;
-
     /**
      * Include rejected values in the response.
      * <p>
@@ -53,39 +37,4 @@ public class ConstraintViolationMetadata {
      * Default: {@code 409}
      */
     private int statusCode = 409;
-
-    /**
-     * Strategy for formatting field names in error messages.
-     * <p>
-     * Default: {@link FieldNameStrategy#TITLE_CASE}
-     */
-    private FieldNameStrategy fieldNameStrategy = FieldNameStrategy.TITLE_CASE;
-
-    /**
-     * Field name transformation strategy.
-     */
-    public enum FieldNameStrategy {
-        /**
-         * Convert snake_case to Title Case.
-         * <p>
-         * Example: {@code user_email} becomes {@code User Email}
-         */
-        TITLE_CASE,
-
-        /**
-         * Convert snake_case to camelCase.
-         * <p>
-         * Example: {@code user_email} becomes {@code userEmail}
-         */
-        CAMEL_CASE,
-
-        /**
-         * Keep original field name as-is.
-         * <p>
-         * Example: {@code user_email} stays {@code user_email}
-         */
-        ORIGINAL
-    }
-
-
 }

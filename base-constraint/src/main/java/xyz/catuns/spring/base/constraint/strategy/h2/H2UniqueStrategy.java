@@ -4,10 +4,13 @@ import xyz.catuns.spring.base.constraint.parser.ConstraintViolationInfo;
 import xyz.catuns.spring.base.constraint.strategy.base.BaseConstraintStrategy;
 
 /**
- * H2 2.x: Unique index or primary key violation:
- * "PUBLIC.UK_USERS_EMAIL_INDEX_4 ON PUBLIC.USERS(EMAIL NULLS FIRST) VALUES ( /* 1 *&#47; 'test@example.com' )"
+ * H2 2.5+: Unique index or primary key violation:
+ * "PUBLIC.UK_USERS_EMAIL INDEX PUBLIC.UK_USERS_EMAIL_INDEX_4 ON PUBLIC.USERS(EMAIL NULLS FIRST) VALUES ( /* 1 *&#47; 'test@example.com' )"
  * <p>
- * Primary key: "PRIMARY KEY ON PUBLIC.USERS(ID) ( /* key:1 *&#47; 1, 'test@example.com')"
+ * Primary key: "PUBLIC.CONSTRAINT_4 PRIMARY KEY ON PUBLIC.USERS(ID) ( /* key:1 *&#47; 1, 'test@example.com')"
+ * <p>
+ * H2 2.3 and earlier leave out the constraint name: "PUBLIC.UK_USERS_EMAIL_INDEX_4 ON ..." and
+ * "PRIMARY KEY ON ...". Both formats are handled.
  */
 public class H2UniqueStrategy extends BaseConstraintStrategy {
 
@@ -21,10 +24,10 @@ public class H2UniqueStrategy extends BaseConstraintStrategy {
         // The quoted part carries the rejected value, so only the index name is reported as the constraint
         String detail = extractBetween(message, "\"", "\"");
 
-        String index = detail != null && detail.contains(" ON ")
-                ? detail.substring(0, detail.indexOf(" ON "))
+        String head = detail != null && detail.contains(" ON ")
+                ? detail.substring(0, detail.indexOf(" ON ")).trim()
                 : null;
-        String constraint = index != null ? index.substring(index.lastIndexOf('.') + 1) : null;
+        String constraint = constraintName(head);
 
         // First indexed column, without H2 2.x ordering keywords (NULLS FIRST, ASC, DESC)
         String columns = detail != null ? extractBetween(detail, "(", ")") : null;
@@ -47,5 +50,17 @@ public class H2UniqueStrategy extends BaseConstraintStrategy {
                 value,
                 userMessage
         );
+    }
+
+    /** The constraint (2.5+) or index (2.3) name before " ON ", without its schema. */
+    private static String constraintName(String head) {
+        if (head == null || head.isEmpty()) {
+            return null;
+        }
+        if (head.startsWith("PRIMARY KEY")) {
+            return "PRIMARY KEY";
+        }
+        String name = head.split("\\s+")[0];
+        return name.substring(name.lastIndexOf('.') + 1);
     }
 }

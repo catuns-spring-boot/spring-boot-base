@@ -75,11 +75,6 @@ public class GlobalDataIntegrityExceptionHandler {
             problemDetail.setProperty("rejectedValue", violationInfo.getValue());
         }
 
-        // Expose technical details if configured (for development)
-        if (properties.isExposeTechnicalDetails()) {
-            problemDetail.setProperty("technicalMessage", rootCause);
-        }
-
         return ResponseEntity
                 .status(status)
                 .body(problemDetail);

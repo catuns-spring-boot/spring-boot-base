@@ -47,7 +47,7 @@ class H2RealMessagesTest {
         assertThat(strategy.matches(message)).isTrue();
         ConstraintViolationInfo info = strategy.parse(message);
         assertThat(info.getType()).isEqualTo("UNIQUE_VIOLATION");
-        assertThat(info.getConstraintName()).startsWith("UK_USERS_EMAIL");
+        assertThat(info.getConstraintName()).isEqualTo("UK_USERS_EMAIL");
         assertThat(info.getValue()).isEqualTo("test@example.com");
     }
 
@@ -60,9 +60,26 @@ class H2RealMessagesTest {
                 .parse(violation("INSERT INTO users VALUES (1, 'other@example.com')"));
 
         assertThat(unique.getConstraintName()).doesNotContain("test@example.com").doesNotContain(" ON ");
-        assertThat(primaryKey.getConstraintName()).isEqualTo("PRIMARY KEY").doesNotContain("test@example.com");
+        assertThat(primaryKey.getConstraintName()).startsWith("CONSTRAINT_").doesNotContain("test@example.com");
         assertThat(primaryKey.getField()).isEqualTo("ID");
         assertThat(primaryKey.getUserFriendlyMessage()).isEqualTo("A record with this Id already exists");
+    }
+
+    /** H2 2.3 and earlier put no constraint name before the index. */
+    @Test
+    void legacyH2FormatsStillParse() {
+        ConstraintViolationInfo unique = new H2UniqueStrategy().parse(
+                "Unique index or primary key violation: \"PUBLIC.UK_USERS_EMAIL_INDEX_4 ON PUBLIC.USERS(EMAIL NULLS FIRST)"
+                        + " VALUES ( /* 1 */ 'test@example.com' )\"; SQL statement:\nINSERT INTO users VALUES (2, 'test@example.com') [23505-232]");
+        ConstraintViolationInfo primaryKey = new H2UniqueStrategy().parse(
+                "Unique index or primary key violation: \"PRIMARY KEY ON PUBLIC.USERS(ID) ( /* key:1 */ 1, 'test@example.com')\";"
+                        + " SQL statement:\nINSERT INTO users VALUES (1, 'other@example.com') [23505-232]");
+
+        assertThat(unique.getConstraintName()).isEqualTo("UK_USERS_EMAIL_INDEX_4");
+        assertThat(unique.getField()).isEqualTo("EMAIL");
+        assertThat(unique.getValue()).isEqualTo("test@example.com");
+        assertThat(primaryKey.getConstraintName()).isEqualTo("PRIMARY KEY");
+        assertThat(primaryKey.getField()).isEqualTo("ID");
     }
 
     @Test

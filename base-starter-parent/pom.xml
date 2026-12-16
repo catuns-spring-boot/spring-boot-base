@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.16</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -49,8 +49,8 @@
         <java.version>21</java.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
-        <spring-boot.version>3.5.16</spring-boot.version>
-        <spring-doc.version>2.10.2</spring-doc.version>
+        <spring-boot.version>4.2.0</spring-boot.version>
+        <spring-doc.version>3.3.0</spring-doc.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <base.starter.version>${revision}</base.starter.version>
         <image.name>${project.artifactId}:${project.version}</image.name>
