@@ -1,7 +1,5 @@
 package xyz.catuns.spring.base.constraint.properties;
 
-import lombok.Data;
-
 /**
  * Configuration properties for constraint violation handling.
  * <p>
@@ -11,7 +9,6 @@ import lombok.Data;
  * @author Devin Catuns
  * @since 1.0.0
  */
-@Data
 public class ConstraintViolationMetadata {
 
     /**
@@ -37,4 +34,20 @@ public class ConstraintViolationMetadata {
      * Default: {@code 409}
      */
     private int statusCode = 409;
+
+    public boolean isIncludeRejectedValues() {
+        return includeRejectedValues;
+    }
+
+    public void setIncludeRejectedValues(boolean includeRejectedValues) {
+        this.includeRejectedValues = includeRejectedValues;
+    }
+
+    public int getStatusCode() {
+        return statusCode;
+    }
+
+    public void setStatusCode(int statusCode) {
+        this.statusCode = statusCode;
+    }
 }

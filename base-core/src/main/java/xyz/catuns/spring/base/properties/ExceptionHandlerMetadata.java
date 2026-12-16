@@ -1,7 +1,5 @@
 package xyz.catuns.spring.base.properties;
 
-import lombok.Data;
-
 /**
  * Configuration properties for global exception handling.
  * <p>
@@ -9,9 +7,7 @@ import lombok.Data;
  * @author Devin Catuns
  * @since 1.0.0
  */
-@Data
 public class ExceptionHandlerMetadata {
-
 
     /**
      * Include stack trace in error responses (dev only)
@@ -38,4 +34,44 @@ public class ExceptionHandlerMetadata {
      * Log all exceptions
      */
     private boolean logExceptions = true;
+
+    public boolean isIncludeStackTrace() {
+        return includeStackTrace;
+    }
+
+    public void setIncludeStackTrace(boolean includeStackTrace) {
+        this.includeStackTrace = includeStackTrace;
+    }
+
+    public boolean isIncludeMessage() {
+        return includeMessage;
+    }
+
+    public void setIncludeMessage(boolean includeMessage) {
+        this.includeMessage = includeMessage;
+    }
+
+    public boolean isIncludeCause() {
+        return includeCause;
+    }
+
+    public void setIncludeCause(boolean includeCause) {
+        this.includeCause = includeCause;
+    }
+
+    public boolean isIncludeBindingErrors() {
+        return includeBindingErrors;
+    }
+
+    public void setIncludeBindingErrors(boolean includeBindingErrors) {
+        this.includeBindingErrors = includeBindingErrors;
+    }
+
+    public boolean isLogExceptions() {
+        return logExceptions;
+    }
+
+    public void setLogExceptions(boolean logExceptions) {
+        this.logExceptions = logExceptions;
+    }
 }

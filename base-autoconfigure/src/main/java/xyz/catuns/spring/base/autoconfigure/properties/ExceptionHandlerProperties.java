@@ -1,15 +1,11 @@
 package xyz.catuns.spring.base.autoconfigure.properties;
 
-import lombok.Getter;
-import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import xyz.catuns.spring.base.properties.ExceptionHandlerMetadata;
 
 /**
  * Global exception handler settings under {@code app.exception}.
  */
-@Getter
-@Setter
 @ConfigurationProperties(prefix = ExceptionHandlerProperties.PREFIX)
 public class ExceptionHandlerProperties extends ExceptionHandlerMetadata {
 
@@ -21,4 +17,11 @@ public class ExceptionHandlerProperties extends ExceptionHandlerMetadata {
      */
     private boolean enabled = true;
 
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+        this.enabled = enabled;
+    }
 }

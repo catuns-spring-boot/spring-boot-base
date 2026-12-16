@@ -1,7 +1,6 @@
 package xyz.catuns.spring.base.constraint.handler;
 
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -27,7 +26,6 @@ import java.time.Instant;
  */
 @Order(GlobalDataIntegrityExceptionHandler.ORDER)
 @RestControllerAdvice
-@RequiredArgsConstructor
 public class GlobalDataIntegrityExceptionHandler {
 
     public static final int ORDER = Ordered.LOWEST_PRECEDENCE - 100;
@@ -37,6 +35,11 @@ public class GlobalDataIntegrityExceptionHandler {
     private final ConstraintViolationParser parser;
     private final ConstraintViolationMetadata properties;
 
+    public GlobalDataIntegrityExceptionHandler(ConstraintViolationParser parser,
+                                               ConstraintViolationMetadata properties) {
+        this.parser = parser;
+        this.properties = properties;
+    }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ProblemDetail> handleDataIntegrityViolation(

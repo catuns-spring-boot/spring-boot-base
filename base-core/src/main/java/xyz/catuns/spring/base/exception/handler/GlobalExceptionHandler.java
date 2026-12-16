@@ -1,7 +1,6 @@
 package xyz.catuns.spring.base.exception.handler;
 
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
@@ -34,7 +33,6 @@ import java.util.stream.Collectors;
  */
 @Order(Ordered.LOWEST_PRECEDENCE)
 @RestControllerAdvice
-@RequiredArgsConstructor
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
@@ -50,6 +48,10 @@ public class GlobalExceptionHandler {
             "org.springframework.security.core.AuthenticationException");
 
     private final ExceptionHandlerMetadata properties;
+
+    public GlobalExceptionHandler(ExceptionHandlerMetadata properties) {
+        this.properties = properties;
+    }
 
     /** Spring MVC's own mapping of its standard exceptions (404, 405, 415, unreadable body, ...). */
     private final ResponseEntityExceptionHandler standardExceptions = new ResponseEntityExceptionHandler() {
@@ -115,7 +117,6 @@ public class GlobalExceptionHandler {
                 .headers(e.getHeaders())
                 .body(e.getBody());
     }
-
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)

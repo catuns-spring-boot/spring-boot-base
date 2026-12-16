@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>xyz.catuns.spring</groupId>
+        <artifactId>base-dependencies</artifactId>
+        <version>${revision}</version>
+        <relativePath>../base-dependencies/pom.xml</relativePath>
+    </parent>
+
+    <artifactId>base-starter-web</artifactId>
+    <name>Base :: Starter :: Web</name>
+    <description>Starter for Spring MVC REST APIs: base-starter, spring-boot-starter-webmvc and springdoc OpenAPI</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>xyz.catuns.spring</groupId>
+            <artifactId>base-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+        </dependency>
+    </dependencies>
+
+</project>

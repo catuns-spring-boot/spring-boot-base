@@ -21,6 +21,10 @@ sed -n '/<artifactId>flatten-maven-plugin<\/artifactId>/,/<\/plugin>/p' "$parent
 awk '/<profiles>/{p=1} !p' "$parent" | grep -q 'build-image-no-fork' \
   && fail "base-starter-parent binds build-image outside an opt-in profile"
 
+# The parent manages versions only; dependencies it declared would be forced on every app.
+sed '/<dependencyManagement>/,/<\/dependencyManagement>/d' "$parent" | grep -q '<dependencies>' \
+  && fail "base-starter-parent declares <dependencies>: manage them in <dependencyManagement> instead"
+
 # Maven Central rejects POMs without this metadata (base-starter-parent does not inherit the root).
 for f in base-*/.flattened-pom.xml; do
   for e in description url licenses developers scm; do
